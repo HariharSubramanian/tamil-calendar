@@ -20,7 +20,8 @@ falls that day. Built for personal and family use.
 - **Tamil star birthdays** — enter a Tamil month and star; the Gregorian date is
   computed from Panchangam data (Sankranti boundaries + the nakshatra at Chennai
   sunrise) and recalculated for each year. The rules:
-  - The star at Chennai sunrise decides the day.
+  - The star at Chennai sunrise decides the day. If it is there two mornings
+    running, only the first counts, even across the end of a Tamil month.
   - If the star never reaches a sunrise that month, the day it begins is used.
   - If the star comes twice in the month, the user picks the first date, the
     second or both. The default is the second.
@@ -55,7 +56,7 @@ Tests for the date rules run with `npm test`, using Node's built-in runner.
 
 ## Local setup
 
-Requires Node 20+ and npm.
+Requires Node 22+ and npm. The Firebase CLI no longer runs on Node 20.
 
 ```bash
 npm ci
