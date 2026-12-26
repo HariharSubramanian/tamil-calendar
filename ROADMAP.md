@@ -2,7 +2,7 @@
 
 நினைவூட்டல்கள் — a Tamil calendar and reminders PWA.
 
-Last updated: 22 October 2026
+Last updated: 26 December 2026
 
 ---
 
@@ -15,6 +15,8 @@ Last updated: 22 October 2026
 | v1.2.0  | Visual redesign. Blue/navy palette derived from the logo icon (sky blue `#3B82C4` primary, deep navy `#1A3A5C` for strong/selected states), replacing the earlier maroon and teal. Loading screens added.                                                                            |
 | v1.3.0  | Rename to Ninaivootal. PWA manifest corrections, favicon MIME type fix, temporary in-app rename notice.                                                                                                                                                                              |
 | v1.4.0  | **Daily email digest.** Scheduled Cloud Function at 06:00 IST sends one email per user listing the reminders falling that day. Delivered via the Firebase Trigger Email extension over Brevo SMTP.                                                                                   |
+| v1.4.1  | **Per-user time zones.** The daily email goes at 06:00 in each user's own time zone, and a reminder added later in the day is still emailed that day.                                                                                                                                |
+| v1.4.2  | **Correct reminder dates.** Fixes to star, 29 February and time zone dates, a choice of date when a star comes twice in a month, protection against overwriting saved reminders, and automatic tests for the date rules.                                                             |
 
 v1.4.0 was released 5 September 2026 and verified end to end on 6 September: the scheduled run fired unattended, wrote to the `mail` collection, and the email arrived.
 
@@ -30,18 +32,18 @@ v1.4.0 was released 5 September 2026 and verified end to end on 6 September: the
 
 Small, mostly non-feature work that should clear before the next release.
 
-**CI deploy for Cloud Functions — the next major step.** GitHub Actions currently deploys Hosting only. Functions are deployed by hand, and `firebase deploy` reads the `functions/` folder on disk rather than the repo, which is how two orphaned functions came to exist (`runDigestNow`, a temporary HTTP trigger, deleted 6 September 2026; `dailyReminderEmails`, now paused — see Optional / whenever). The goal is that **no part of the app requires a manual deploy** — merging to `main` ships both Hosting and Functions.
+**CI deploy for Cloud Functions and Firestore rules, and tests on pull requests — the next major step.** GitHub Actions currently deploys Hosting only. Functions and Firestore rules are deployed by hand, and `firebase deploy` reads the `functions/` folder on disk rather than the repo, which is how two orphaned functions came to exist (`runDigestNow`, a temporary HTTP trigger, deleted 6 September 2026; `dailyReminderEmails`, now paused — see Optional / whenever). The goal is that **no part of the app requires a manual deploy** — merging to `main` ships Hosting, Functions and Firestore rules. CI should also run `npm test` on every pull request.
 
 Setup (all one-time):
 
 - A Google Cloud service account with eight roles — Cloud Functions Admin, Cloud Run Admin, Cloud Build Editor, Artifact Registry Administrator, Cloud Scheduler Admin, Service Account User, Storage Admin, and Firebase Admin — its JSON key added as a GitHub secret. The set is deliberately generous: the minimal set for a Gen 2 functions deploy is undocumented. This is a stronger credential than the existing Hosting one (`firebase-adminsdk-fbsvc`), in a public repo — worth being deliberate about.
-- A separate workflow file, `.github/workflows/deploy-functions.yml` — **not** a second job in `deploy.yml` — with a `paths: functions/**` filter. Separate so a functions deploy failure can never block the Hosting deploy.
+- A separate workflow file, `.github/workflows/deploy-functions.yml` — **not** a second job in `deploy.yml` — with a `paths` filter for `functions/**` and `firestore.rules`. Separate so a functions deploy failure can never block the Hosting deploy.
 
-**Scope decided: `--only functions:dailyDigest`, not `--only functions --force`.** A full `--only functions` aborts with _"Aborting because deletion cannot proceed in non-interactive mode"_ while the paused `dailyReminderEmails` orphan still exists, and GitHub Actions is always non-interactive. Tradeoff of naming a single function: a scoped deploy only touches the function it names, so any future second function must be added to the workflow by hand, and the repo is not a full source of truth for the deployed function set until the orphan is deleted.
+**Scope decided: `--only functions:dailyDigest,firestore:rules`, not `--only functions --force`.** A full `--only functions` aborts with _"Aborting because deletion cannot proceed in non-interactive mode"_ while the paused `dailyReminderEmails` orphan still exists, and GitHub Actions is always non-interactive. Tradeoff of naming a single function: a scoped deploy only touches the function it names, so any future second function must be added to the workflow by hand, and the repo is not a full source of truth for the deployed function set until the orphan is deleted.
 
 The Node 20 → 22 bump and the v1.4.1 digest change have both shipped manually, so the first automated run will happen against a codebase already known to deploy cleanly. See `functions/README.md`.
 
-**User profile backfill** — only 2 of 7 users have `notifyByEmail` set. The rest need to open the app once for their profile document to be written.
+**User profile backfill** — any user without `notifyByEmail` set needs to open the app once for their profile document to be written.
 
 **Test data cleanup** — leftover test reminders ("Digest test", "Dummy Test", "sample test") in the reminders subcollections. A dead v1.0-era `birthdays` subcollection also remains in Firestore.
 
@@ -56,9 +58,15 @@ From the security review of 7 September 2026. These four had to be fixed before 
 - ~~**Stale `festivals` rule in `firestore.rules`.**~~ Deleted — the app hasn't read that collection since `festivals.js` was removed in v1.1.0.
 - ~~**`mail` collection has no explicit rule.**~~ `firestore.rules` now has an explicit `allow read, write: if false` for `mail`, on the record rather than relying on the implicit default-deny.
 
-**Fixed in code.** Live only after a manual `firebase deploy --only firestore:rules` and `firebase deploy --only functions:dailyDigest` — CI deploys Hosting only (see `functions/README.md`). The same PR also makes the digest treat every reminder name as text and isolates each user's processing, so one user's malformed data can't stop the run for everyone else.
+**Fixed and deployed.** Both the Firestore rules and `dailyDigest` are live. The same PR also makes the digest treat every reminder name as text and isolates each user's processing, so one user's malformed data can't stop the run for everyone else.
 
 The review also confirmed two things are already correct: no secrets are committed anywhere in the repository, and cross-user data isolation in `firestore.rules` is sound — a signed-in user cannot read or write another user's documents.
+
+Still to do before public sign-up:
+
+- **Security limits.** Review and set suitable limits.
+- **Accessibility.** Review the app and fix what is found.
+- **Privacy.** Review how personal data is handled and explained to users.
 
 ---
 
@@ -146,8 +154,6 @@ From the HAR performance analysis of 5 September 2026. The app is healthy; perce
 
 **Minor waste.** `icon-192.png` fetched 3–4 times; the Tamil font fetched twice.
 
-**Refactoring.** Split `starDate.js` and its Tamil/Sanskrit maps into separate data, logic and UI modules.
-
 ---
 
 ## Optional / whenever
@@ -186,7 +192,7 @@ Conventions this project follows, recorded because they were arrived at the hard
 
 **Full file replacements** over diff-style patches. Edit in VS Code, not via PowerShell redirection.
 
-**Release flow:** feature branch → `gh pr create --fill` → review the diff → `gh pr merge --squash`. **Verify branch deletion manually** with `git branch -a` — `--delete-branch` has silently failed more than once.
+**Release flow:** feature branch → `gh pr create --fill` → review the diff → `gh pr merge --squash`. **Verify branch deletion manually** with `git ls-remote --heads origin` — `--delete-branch` has silently failed more than once.
 
 **Note that squash merges discard intermediate commits.** Code added and removed within a single branch never reaches `main`'s history. This is how `runDigestNow` came to have no source anywhere in the repo.
 

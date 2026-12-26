@@ -5,7 +5,16 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 import { getTamilMonthName } from "../utils/tamilDate";
 import { listReminders } from "../firebase/reminders";
-import { remindersForMonth, daysUntilNext } from "../utils/reminderDates";
+import { refreshOccurrences } from "../firebase/refreshOccurrences";
+import { useToday } from "../hooks/useToday";
+import {
+  daysInMonth,
+  daysUntil,
+  nextReminderDate,
+  parseIso,
+  remindersForMonth,
+  yearsAt,
+} from "../utils/reminderDates";
 import SignOutButton from "../components/SignOutButton";
 import LoadingScreen from "../components/LoadingScreen";
 import { COLORS, REMINDER, SELECTED } from "../theme/colors";
@@ -16,10 +25,10 @@ export default function CalendarPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const today = new Date();
+  const today = useToday();
 
   const focusIso = location.state?.focusDate || null;
-  const focusDate = focusIso ? new Date(focusIso) : null;
+  const focusDate = focusIso ? parseIso(focusIso) : null;
 
   const [view, setView] = useState(
     focusDate
@@ -41,6 +50,8 @@ export default function CalendarPage() {
       .then((data) => {
         setReminders(data);
         setLoading(false);
+        // Not awaited: the calendar is already on screen by now.
+        refreshOccurrences(user.uid, data);
       })
       .catch((e) => {
         console.error(e);
@@ -55,7 +66,7 @@ export default function CalendarPage() {
   const y = view.getFullYear();
   const m = view.getMonth();
   const first = new Date(y, m, 1).getDay();
-  const days = new Date(y, m + 1, 0).getDate();
+  const days = daysInMonth(y, m + 1);
   const label = view.toLocaleString("default", { month: "long" });
   const taMonth = getTamilMonthName(new Date(y, m, 15));
 
@@ -67,12 +78,13 @@ export default function CalendarPage() {
   const upcoming = useMemo(() => {
     let best = null;
     reminders.forEach((r) => {
-      const d = daysUntilNext(r, today);
-      if (d == null) return;
+      const next = nextReminderDate(r, today);
+      if (!next) return;
+      const d = daysUntil(next, today);
       if (!best || d < best.days) best = { r, days: d };
     });
     return best;
-  }, [reminders]);
+  }, [reminders, today]);
 
   const selRems = sel ? rmap[sel] || [] : [];
   const isThisMonth = m === today.getMonth() && y === today.getFullYear();
@@ -82,6 +94,23 @@ export default function CalendarPage() {
   function goToday() {
     setView(new Date(today.getFullYear(), today.getMonth(), 1));
     setSel(today.getDate());
+  }
+
+  // Moving from a 31-day month to a shorter one keeps the selected day real.
+  function changeMonth(step) {
+    const target = new Date(y, m + step, 1);
+    const lastDay = daysInMonth(target.getFullYear(), target.getMonth() + 1);
+    setView(target);
+    setSel((day) => (day ? Math.min(day, lastDay) : day));
+  }
+
+  // " (turning 62)" or " (37 years)", or nothing when there is no age to show.
+  function yearsText(r) {
+    const years = yearsAt(r, y);
+    if (years == null) return "";
+    return r.occasion === "anniversary"
+      ? ` (${years} ${years === 1 ? "year" : "years"})`
+      : ` (turning ${years})`;
   }
 
   if (loading) return <LoadingScreen message="Loading your calendar…" />;
@@ -172,7 +201,7 @@ export default function CalendarPage() {
         }}
       >
         <button
-          onClick={() => setView(new Date(y, m - 1, 1))}
+          onClick={() => changeMonth(-1)}
           style={{
             border: "none",
             background: "none",
@@ -190,7 +219,7 @@ export default function CalendarPage() {
           <div style={{ fontSize: "13px", color: "#888" }}>{taMonth} மாதம்</div>
         </div>
         <button
-          onClick={() => setView(new Date(y, m + 1, 1))}
+          onClick={() => changeMonth(1)}
           style={{
             border: "none",
             background: "none",
@@ -362,11 +391,7 @@ export default function CalendarPage() {
                       : r.occasion === "anniversary"
                         ? "Anniversary"
                         : "Birthday"}
-                    {r.type === "dob" && r.year
-                      ? r.occasion === "anniversary"
-                        ? ` (${y - r.year} years)`
-                        : ` (turning ${y - r.year})`
-                      : ""}
+                    {yearsText(r)}
                   </div>
                   {r.alertMessage && (
                     <div

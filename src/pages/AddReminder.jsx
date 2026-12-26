@@ -16,7 +16,14 @@ import {
   updateReminder,
 } from "../firebase/reminders";
 import { buildOccurrences } from "../utils/buildOccurrences";
+import {
+  DEFAULT_STAR_REPEAT,
+  daysInMonth,
+  isFutureBirthYear,
+  isValidDayMonth,
+} from "../utils/reminderDates";
 import SignOutButton from "../components/SignOutButton";
+import LoadError from "../components/LoadError";
 import { COLORS } from "../theme/colors";
 
 const input = {
@@ -51,6 +58,36 @@ const MONTHS_EN = [
   "December",
 ];
 
+const FIRST_YEAR = 1000; // rejects "90" typed for 1990
+
+// The message used when the user leaves Alert Message blank.
+function automaticMessage({ type, occasion, label }) {
+  if (type === "tamil") return `${label}'s star birthday!`;
+  return `${label}'s ${occasion === "anniversary" ? "anniversary" : "birthday"}!`;
+}
+
+// What is wrong with the date, or "" if nothing is. `year` is optional.
+function dateProblem({ day, month, year, occasion }) {
+  if (!Number.isInteger(day) || day < 1 || day > 31) {
+    return "Please enter a valid day (1–31).";
+  }
+  if (!isValidDayMonth(day, month)) {
+    // 2000 was a leap year, so February counts as 29 here.
+    return `${MONTHS_EN[month - 1]} has only ${daysInMonth(2000, month)} days.`;
+  }
+  if (year == null) return "";
+  if (!Number.isInteger(year) || year < FIRST_YEAR) {
+    return "Please enter the year with 4 digits, e.g. 1990.";
+  }
+  if (isFutureBirthYear({ occasion, year })) {
+    return "The birth year can’t be in the future.";
+  }
+  if (day > daysInMonth(year, month)) {
+    return `There is no 29 February in ${year}. Please check the date.`;
+  }
+  return "";
+}
+
 export default function AddReminder() {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -65,10 +102,12 @@ export default function AddReminder() {
   const [year, setYear] = useState("");
   const [tamilMonth, setTamilMonth] = useState(TAMIL_MONTHS[0].tamil);
   const [tamilStar, setTamilStar] = useState(NAKSHATRAS[0].tamil);
+  const [starRepeat, setStarRepeat] = useState(DEFAULT_STAR_REPEAT);
   const [alertMessage, setAlertMessage] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(!!editId);
+  const [loadError, setLoadError] = useState("");
 
   useEffect(() => {
     if (!editId || !user) return;
@@ -76,12 +115,16 @@ export default function AddReminder() {
     getReminder(user.uid, editId)
       .then((r) => {
         if (!r) {
-          setError("Reminder not found.");
+          setLoadError("Reminder not found.");
           return;
         }
         setType(r.type);
         setLabel(r.label || "");
-        setAlertMessage(r.alertMessage || "");
+        // Leave an automatic message blank, so it is written again on save and
+        // follows a changed name. Messages the user wrote are kept.
+        setAlertMessage(
+          r.alertMessage === automaticMessage(r) ? "" : r.alertMessage || "",
+        );
         if (r.type === "dob") {
           setOccasion(r.occasion || "birthday");
           setDay(r.day != null ? String(r.day) : "");
@@ -90,11 +133,12 @@ export default function AddReminder() {
         } else {
           setTamilMonth(r.tamilMonth || TAMIL_MONTHS[0].tamil);
           setTamilStar(r.tamilStar || NAKSHATRAS[0].tamil);
+          setStarRepeat(r.starRepeat || DEFAULT_STAR_REPEAT);
         }
       })
       .catch((e) => {
         console.error(e);
-        setError("Could not load reminder.");
+        setLoadError("Could not load this reminder.");
       })
       .finally(() => setLoading(false));
   }, [editId, user]);
@@ -108,14 +152,12 @@ export default function AddReminder() {
 
     let payload;
     if (type === "dob") {
-      const d = parseInt(day, 10);
-      const mo = parseInt(month, 10);
-      if (!d || d < 1 || d > 31) {
-        setError("Please enter a valid day (1–31).");
-        return;
-      }
-      if (!mo || mo < 1 || mo > 12) {
-        setError("Please choose a month.");
+      const d = Number(day);
+      const mo = Number(month);
+      const yr = year ? Number(year) : null;
+      const problem = dateProblem({ day: d, month: mo, year: yr, occasion });
+      if (problem) {
+        setError(problem);
         return;
       }
       payload = {
@@ -124,10 +166,7 @@ export default function AddReminder() {
         label: label_.trim(),
         day: d,
         month: mo,
-        year: year ? parseInt(year, 10) : null,
-        alertMessage:
-          alertMessage.trim() ||
-          `${label_.trim()}'s ${occasion === "anniversary" ? "anniversary" : "birthday"}!`,
+        year: yr,
       };
     } else {
       if (!tamilMonth || !tamilStar) {
@@ -139,18 +178,17 @@ export default function AddReminder() {
         label: label_.trim(),
         tamilMonth,
         tamilStar,
-        alertMessage:
-          alertMessage.trim() || `${label_.trim()}'s star birthday!`,
+        starRepeat,
       };
     }
+    payload.alertMessage = alertMessage.trim() || automaticMessage(payload);
 
     setSaving(true);
     try {
       // Compute the next few occurrence dates and store them alongside the
       // reminder, so Phase 2's scheduled function can query by date without
       // running panchangam calculations server-side. Done inside the try block
-      // so the button already reads "Saving…" while this runs — for a Tamil
-      // reminder it scans ~a month of days per year, five years over.
+      // so an unexpected error shows a message instead of being lost.
       payload.occurrences = buildOccurrences(payload);
 
       if (editId) await updateReminder(user.uid, editId, payload);
@@ -184,25 +222,39 @@ export default function AddReminder() {
     </button>
   );
 
-  const occBtn = (val, text) => (
+  // One button in a "pick one" row: Occasion, and which star date to use.
+  const choiceBtn = (chosen, choose) => (val, text) => (
     <button
-      onClick={() => setOccasion(val)}
+      key={val}
+      onClick={() => choose(val)}
+      aria-pressed={chosen === val}
       style={{
         flex: 1,
         padding: "8px",
         fontSize: "12.5px",
         fontWeight: 500,
         cursor: "pointer",
-        border:
-          occasion === val ? `2px solid ${COLORS.navy}` : "1px solid #ddd",
-        background: occasion === val ? COLORS.navyBg : "#fff",
-        color: occasion === val ? COLORS.navy : "#666",
+        border: chosen === val ? `2px solid ${COLORS.navy}` : "1px solid #ddd",
+        background: chosen === val ? COLORS.navyBg : "#fff",
+        color: chosen === val ? COLORS.navy : "#666",
         borderRadius: "8px",
       }}
     >
       {text}
     </button>
   );
+  const occBtn = choiceBtn(occasion, setOccasion);
+  const repeatBtn = choiceBtn(starRepeat, setStarRepeat);
+
+  // No form without the saved reminder: saving a blank one would replace it.
+  if (loadError) {
+    return (
+      <LoadError
+        message={loadError}
+        onClose={() => navigate("/reminders/list")}
+      />
+    );
+  }
 
   return (
     <div
@@ -333,6 +385,19 @@ export default function AddReminder() {
                   </option>
                 ))}
               </select>
+
+              <label style={label}>
+                If this star comes twice in the month, remind me on
+              </label>
+              <div style={{ display: "flex", gap: "8px", marginTop: "4px" }}>
+                {repeatBtn("first", "First date")}
+                {repeatBtn("second", "Second date")}
+                {repeatBtn("both", "Both dates")}
+              </div>
+              <p style={{ fontSize: "12px", color: "#666", marginTop: "6px" }}>
+                Families follow different customs. If you’re not sure, ask your
+                elders.
+              </p>
             </>
           )}
 

@@ -1,54 +1,39 @@
 // ===========================================================================
 // src/utils/buildOccurrences.js
 //
-// Turns a reminder into a plain array of upcoming ISO dates:
-//   ["2026-06-26", "2027-07-01", ...]
+// The upcoming dates stored on each reminder:
+//   ["2027-06-26", "2028-07-01", ...]
 //
-// This array is stored on the reminder document so Phase 2's scheduled
-// function can find today's reminders with a single array-contains query.
-// The server never calculates Tamil dates — the browser does it here and
-// persists the answer, keeping the Cloud Function trivial.
+// The email function finds today's reminders by searching these lists. It never
+// works out Tamil dates itself — the browser does that and saves the answer.
 // ===========================================================================
 
-import { resolveReminderDate } from "./reminderDates";
+import { toIso, upcomingDates } from "./reminderDates.js";
 
 const DEFAULT_COUNT = 5;
+const MIN_FUTURE_DATES = 3;
 
-function toISO(d) {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-}
-
-// Guards against dates that look fine as strings but aren't real — most
-// importantly a 29 February DOB in a non-leap year, where resolveReminderDate
-// happily builds "2027-02-29".
-function isRealDate(iso) {
-  const [y, m, d] = iso.split("-").map(Number);
-  const date = new Date(y, m - 1, d);
-  return !Number.isNaN(date.getTime()) && iso === toISO(date);
-}
-
-// Build the next `count` occurrence dates, starting from today. Scans forward
-// year by year, skipping past dates and years that can't be resolved. Bounded
-// so a reminder that never resolves can't loop forever.
+// The next `count` dates, starting from today.
 export function buildOccurrences(
   reminder,
   count = DEFAULT_COUNT,
   fromDate = new Date(),
 ) {
-  if (!reminder) return [];
+  return reminder ? upcomingDates(reminder, count, fromDate) : [];
+}
 
-  const today = toISO(fromDate);
-  const startYear = fromDate.getFullYear();
-  const maxYears = count + 3;
-  const out = [];
+// Checks a reminder's stored dates. Returns the corrected list if they are
+// wrong or running low, or null if they are fine. Dates that have simply passed
+// don't count as wrong, so this doesn't trigger a save after every birthday.
+export function correctedOccurrences(reminder, fromDate = new Date()) {
+  const fresh = buildOccurrences(reminder, DEFAULT_COUNT, fromDate);
+  const today = toIso(fromDate);
+  const stored = Array.isArray(reminder.occurrences)
+    ? reminder.occurrences.filter((iso) => iso >= today)
+    : [];
 
-  for (let i = 0; i < maxYears && out.length < count; i++) {
-    const iso = resolveReminderDate(reminder, startYear + i);
-    if (!iso) continue;
-    if (!isRealDate(iso)) continue;
-    if (iso < today) continue;
-    out.push(iso);
-  }
+  if (fresh.length === 0) return stored.length > 0 ? [] : null;
 
-  return out;
+  const correct = stored.every((iso, i) => iso === fresh[i]);
+  return correct && stored.length >= MIN_FUTURE_DATES ? null : fresh;
 }

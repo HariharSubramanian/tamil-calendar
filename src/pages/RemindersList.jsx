@@ -1,6 +1,6 @@
 // ===========================================================================
 // src/pages/RemindersList.jsx
-// All reminders, split into "Upcoming this year" / "Earlier this year".
+// All reminders by next date: "Upcoming this year", then "Next year or later".
 // Logo-derived blue/navy palette via theme/colors.
 // ===========================================================================
 
@@ -10,13 +10,15 @@ import { Pencil, Trash2, Settings as SettingsIcon } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
 import { MONTH_TAMIL_TO_SCRIPT } from "../data/tamilMonths";
 import { NAK_TAMIL_TO_SCRIPT } from "../data/nakshatras";
+import { listReminders, deleteReminder } from "../firebase/reminders";
+import { refreshOccurrences } from "../firebase/refreshOccurrences";
+import { useToday } from "../hooks/useToday";
 import {
-  listReminders,
-  deleteReminder,
-  updateReminder,
-} from "../firebase/reminders";
-import { resolveReminderDate, daysUntilNext } from "../utils/reminderDates";
-import { buildOccurrences } from "../utils/buildOccurrences";
+  daysUntil,
+  nextReminderDate,
+  parseIso,
+  yearsAt,
+} from "../utils/reminderDates";
 import SignOutButton from "../components/SignOutButton";
 import LoadingScreen from "../components/LoadingScreen";
 import { COLORS, REMINDER } from "../theme/colors";
@@ -24,10 +26,12 @@ import { COLORS, REMINDER } from "../theme/colors";
 export default function RemindersList() {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const today = useToday();
   const [list, setList] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [confirmId, setConfirmId] = useState(null);
+  const [deleteFailed, setDeleteFailed] = useState(false);
 
   function load() {
     if (!user) return;
@@ -37,8 +41,8 @@ export default function RemindersList() {
       .then((data) => {
         setList(data);
         setLoading(false);
-        // Fire-and-forget: the list is already on screen by now.
-        topUpOccurrences(data);
+        // Not awaited: the list is already on screen by now.
+        refreshOccurrences(user.uid, data);
       })
       .catch((e) => {
         console.error(e);
@@ -47,68 +51,35 @@ export default function RemindersList() {
       });
   }
 
-  // Reminders created before v1.4 have no `occurrences` array, and stored
-  // arrays drain as years pass. Top them up quietly on load so Phase 2's
-  // scheduled function always has dates to query. Runs after the list has
-  // already rendered — nothing here blocks the UI.
-  async function topUpOccurrences(reminders) {
-    const todayIso = new Date().toISOString().slice(0, 10);
-
-    for (const r of reminders) {
-      const stored = Array.isArray(r.occurrences) ? r.occurrences : [];
-      const futureCount = stored.filter((d) => d >= todayIso).length;
-      if (futureCount >= 3) continue; // still has enough runway
-
-      const fresh = buildOccurrences(r);
-      if (fresh.length === 0) continue; // unresolvable — don't write junk
-      if (fresh.join() === stored.join()) continue; // no change, skip the write
-
-      try {
-        await updateReminder(user.uid, r.id, { occurrences: fresh });
-      } catch (e) {
-        console.error("occurrences top-up failed for", r.id, e);
-      }
-    }
-  }
-
   useEffect(() => {
     load();
   }, [user]);
 
-  const { upcoming, earlier } = useMemo(() => {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const year = today.getFullYear();
-    const up = [];
-    const past = [];
-    list.forEach((r) => {
-      const iso = resolveReminderDate(r, year);
-      if (!iso) {
-        past.push({ r, days: daysUntilNext(r, today) });
-        return;
-      }
-      const d = new Date(iso);
-      d.setHours(0, 0, 0, 0);
-      const days = daysUntilNext(r, today);
-      if (d >= today) up.push({ r, days });
-      else past.push({ r, days });
+  // Each reminder with its next date, soonest first. Everything on a card (the
+  // date, the age and the countdown) is about that same next date.
+  const { thisYear, later } = useMemo(() => {
+    const items = list.map((r) => {
+      const next = nextReminderDate(r, today);
+      return { r, next, days: next ? daysUntil(next, today) : null };
     });
-    const bySoonest = (a, b) => {
-      if (a.days == null) return 1;
-      if (b.days == null) return -1;
-      return a.days - b.days;
-    };
-    up.sort(bySoonest);
-    past.sort(bySoonest);
-    return { upcoming: up, earlier: past };
-  }, [list]);
+    // Reminders with no real date (e.g. an old "31 April") go last.
+    items.sort((a, b) => (a.days ?? Infinity) - (b.days ?? Infinity));
 
-  function describeDate(r) {
-    const iso = resolveReminderDate(r, new Date().getFullYear());
-    if (!iso) return "";
-    return new Date(iso).toLocaleDateString("en-IN", {
+    const isThisYear = ({ next }) =>
+      next !== null && parseIso(next).getFullYear() === today.getFullYear();
+    return {
+      thisYear: items.filter(isThisYear),
+      later: items.filter((item) => !isThisYear(item)),
+    };
+  }, [list, today]);
+
+  function describeDate(next) {
+    const date = parseIso(next);
+    return date.toLocaleDateString("en-IN", {
       day: "numeric",
       month: "long",
+      // Only shown when it isn't this year.
+      year: date.getFullYear() === today.getFullYear() ? undefined : "numeric",
     });
   }
   function typeLabel(r) {
@@ -122,10 +93,9 @@ export default function RemindersList() {
     const v = n % 100;
     return s[(v - 20) % 10] || s[v] || s[0];
   }
-  function yearsSuffix(r) {
-    if (r.type !== "dob" || !r.year) return "";
-    const n = new Date().getFullYear() - r.year;
-    if (n < 0) return "";
+  function yearsSuffix(r, next) {
+    const n = yearsAt(r, parseIso(next).getFullYear());
+    if (n == null) return "";
     return r.occasion === "anniversary"
       ? ` · ${n}${ordinal(n)} anniversary`
       : ` · turning ${n}`;
@@ -136,21 +106,22 @@ export default function RemindersList() {
     if (days === 1) return "Tomorrow";
     return `in ${days} days`;
   }
-  function goToCalendar(r) {
-    const iso = resolveReminderDate(r, new Date().getFullYear());
-    if (!iso) {
-      navigate("/calendar");
-      return;
-    }
-    navigate("/calendar", { state: { focusDate: iso } });
+  function goToCalendar(next) {
+    navigate("/calendar", next ? { state: { focusDate: next } } : undefined);
+  }
+  function askToDelete(id) {
+    setDeleteFailed(false);
+    setConfirmId(id);
   }
   async function doDelete(id) {
+    setDeleteFailed(false);
     try {
       await deleteReminder(user.uid, id);
       setConfirmId(null);
       load();
     } catch (e) {
       console.error(e);
+      setDeleteFailed(true);
     }
   }
 
@@ -165,7 +136,7 @@ export default function RemindersList() {
     justifyContent: "center",
   };
 
-  const card = ({ r, days }, faded) => (
+  const card = ({ r, next, days }, faded) => (
     <div
       key={r.id}
       style={{
@@ -185,7 +156,7 @@ export default function RemindersList() {
       >
         <div
           style={{ cursor: "pointer", flex: 1 }}
-          onClick={() => goToCalendar(r)}
+          onClick={() => goToCalendar(next)}
         >
           <div
             style={{
@@ -217,8 +188,16 @@ export default function RemindersList() {
             {typeLabel(r)}
           </div>
           <div style={{ fontSize: "12px", color: "#666", marginTop: "3px" }}>
-            {describeDate(r)}
-            {yearsSuffix(r)}
+            {next ? (
+              <>
+                {describeDate(next)}
+                {yearsSuffix(r, next)}
+              </>
+            ) : (
+              <span style={{ color: COLORS.danger }}>
+                This date doesn’t exist. Tap the pencil to correct it.
+              </span>
+            )}
           </div>
         </div>
         <div style={{ display: "flex", gap: "6px", marginLeft: "8px" }}>
@@ -232,7 +211,7 @@ export default function RemindersList() {
           <button
             style={iconBtn}
             title="Delete"
-            onClick={() => setConfirmId(r.id)}
+            onClick={() => askToDelete(r.id)}
           >
             <Trash2 size={16} color={COLORS.danger} />
           </button>
@@ -251,6 +230,19 @@ export default function RemindersList() {
           <div style={{ fontSize: "13px", color: "#a33", marginBottom: "8px" }}>
             Delete “{r.label}”? This can’t be undone.
           </div>
+          {deleteFailed && (
+            <div
+              role="alert"
+              style={{
+                fontSize: "13px",
+                fontWeight: 600,
+                color: "#a33",
+                marginBottom: "8px",
+              }}
+            >
+              Could not delete. Please check your connection and try again.
+            </div>
+          )}
           <div style={{ display: "flex", gap: "8px" }}>
             <button
               onClick={() => doDelete(r.id)}
@@ -359,7 +351,7 @@ export default function RemindersList() {
         </button>
       </div>
 
-      {upcoming.length === 0 && earlier.length === 0 ? (
+      {list.length === 0 ? (
         <p style={{ fontSize: "13px", color: "#999" }}>
           No reminders yet. Tap “+ Add” to create one.
         </p>
@@ -377,7 +369,7 @@ export default function RemindersList() {
           >
             Upcoming this year
           </h3>
-          {upcoming.length === 0 ? (
+          {thisYear.length === 0 ? (
             <p
               style={{
                 fontSize: "12.5px",
@@ -388,10 +380,10 @@ export default function RemindersList() {
               Nothing more this year.
             </p>
           ) : (
-            upcoming.map((item) => card(item, false))
+            thisYear.map((item) => card(item, false))
           )}
 
-          {earlier.length > 0 && (
+          {later.length > 0 && (
             <>
               <h3
                 style={{
@@ -403,9 +395,9 @@ export default function RemindersList() {
                   margin: "20px 0 8px",
                 }}
               >
-                Earlier this year · coming next year
+                Next year or later
               </h3>
-              {earlier.map((item) => card(item, true))}
+              {later.map((item) => card(item, true))}
             </>
           )}
         </>

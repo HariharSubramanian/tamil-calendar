@@ -16,15 +16,21 @@ falls that day. Built for personal and family use.
 
 - **Date-of-birth and anniversary reminders** — store a day/month (year optional);
   the app shows the age or the number of years each time it comes round.
+  29 February birthdays are shown and emailed only in leap years.
 - **Tamil star birthdays** — enter a Tamil month and star; the Gregorian date is
   computed from Panchangam data (Sankranti boundaries + the nakshatra at Chennai
-  sunrise) and recalculated for each year.
+  sunrise) and recalculated for each year. The rules:
+  - The star at Chennai sunrise decides the day.
+  - If the star never reaches a sunrise that month, the day it begins is used.
+  - If the star comes twice in the month, the user picks the first date, the
+    second or both. The default is the second.
+  - If the Sun changes sign after sunset, the Tamil month starts the next day.
 - **Reminders-only calendar** — month grid marking days that have a reminder, with
   the current Tamil month name shown and an "upcoming" banner.
-- **Reminders list** — split into "Upcoming this year" and "Earlier this year",
-  each with an "in N days" countdown; tap a row to jump the calendar to that date.
-- **Daily email digest** — one email at 06:00 IST listing that day's reminders,
-  toggleable per account in Settings. See [functions/README.md](functions/README.md).
+- **Reminders list** — split into "Upcoming this year" and "Next year or
+  later", each with an "in N days" countdown; tap a row to jump the calendar to that date.
+- **Daily email digest** — one email at 06:00 in each user's own time zone, listing
+  that day's reminders; toggleable per account in Settings. See [functions/README.md](functions/README.md).
 - **Installable PWA** — manifest + icons; runs standalone on a phone home screen.
 - **Google sign-in**; the landing page is bilingual (Tamil + English).
 
@@ -43,7 +49,7 @@ falls that day. Built for personal and family use.
 | Email      | Firebase **Trigger Email** extension over Brevo SMTP                                         |
 | Lint       | ESLint 10 (flat config); `dist/` and `functions/` are ignored                                |
 
-No test runner is configured yet.
+Tests for the date rules run with `npm test`, using Node's built-in runner.
 
 ---
 
@@ -52,7 +58,7 @@ No test runner is configured yet.
 Requires Node 20+ and npm.
 
 ```bash
-npm install
+npm ci
 ```
 
 ### Firebase environment variables
@@ -82,6 +88,7 @@ npm run dev       # Vite dev server
 npm run build     # production build into dist/
 npm run preview   # serve the built dist/ locally
 npm run lint      # ESLint over the app (not functions/)
+npm test          # date-rule tests (Node's built-in test runner)
 ```
 
 If a newly added import doesn't take effect, clear Vite's cache and hard-reload —
@@ -141,13 +148,17 @@ Stores the **definition**, not a fixed date, so it recurs yearly forever.
 | ------------------------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | `type`                    | all        | `"dob"` or `"tamil"`                                                                                                                      |
 | `label`                   | all        | name shown in lists and the email                                                                                                         |
-| `alertMessage`            | all        | auto-generated from the label if left blank                                                                                               |
+| `alertMessage`            | all        | auto-generated from the label if left blank; an automatic message follows a rename, one the user wrote is kept                            |
 | `occurrences`             | all        | array of up to 5 upcoming ISO dates, computed in the browser (`src/utils/buildOccurrences.js`) and stored so the digest can query by date |
 | `day`, `month`            | `dob`      | 1-based; required                                                                                                                         |
 | `year`                    | `dob`      | optional — drives "age" / "Nth anniversary"                                                                                               |
 | `occasion`                | `dob`      | `"birthday"` or `"anniversary"`                                                                                                           |
-| `tamilMonth`, `tamilStar` | `tamil`    | Tamil-script names; resolved via `@ishubhamx/panchangam-js`                                                                               |
+| `tamilMonth`, `tamilStar` | `tamil`    | names in English letters, e.g. `"Aani"`; resolved via `@ishubhamx/panchangam-js`                                                          |
+| `starRepeat`              | `tamil`    | `"first"`, `"second"` or `"both"`: which date counts when the star comes twice in the month. Missing means `"second"`                     |
 | `createdAt`, `updatedAt`  | all        | server timestamps                                                                                                                         |
+
+Stored `occurrences` are checked each time the calendar or the reminders list
+opens, and corrected if they are wrong or running low.
 
 ### `mail/{id}` (top level)
 

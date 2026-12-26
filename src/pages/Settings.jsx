@@ -11,6 +11,7 @@ import { useAuth } from "../contexts/AuthContext";
 import { getUserProfile, setNotifyByEmail } from "../firebase/userProfile";
 import SignOutButton from "../components/SignOutButton";
 import LoadingScreen from "../components/LoadingScreen";
+import LoadError from "../components/LoadError";
 import { COLORS } from "../theme/colors";
 
 export default function Settings() {
@@ -20,6 +21,7 @@ export default function Settings() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [loadFailed, setLoadFailed] = useState(false);
 
   useEffect(() => {
     if (!user) return;
@@ -31,7 +33,7 @@ export default function Settings() {
       })
       .catch((e) => {
         console.error(e);
-        setError("Could not load your settings.");
+        setLoadFailed(true);
       })
       .finally(() => setLoading(false));
   }, [user]);
@@ -53,6 +55,15 @@ export default function Settings() {
   }
 
   if (loading) return <LoadingScreen message="Loading settings…" />;
+  // Without the saved value, showing the switch would mean guessing On or Off.
+  if (loadFailed) {
+    return (
+      <LoadError
+        message="Could not load your settings."
+        onClose={() => navigate("/reminders/list")}
+      />
+    );
+  }
 
   return (
     <div
