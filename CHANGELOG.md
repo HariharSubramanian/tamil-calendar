@@ -2,6 +2,51 @@
 
 All notable changes to this project are documented here.
 
+## [1.4.2] — 2026-12-27
+
+### After updating
+
+- Open the app once, so the dates used for your emails are corrected
+- If a star comes twice in the same Tamil month, the app now uses the second date. If your family follows the first date, edit the reminder and choose "First date"
+
+### Added
+
+- When a star comes twice in a Tamil month, choose the first date, the second date or both. Existing star birthdays use the second date until edited
+- Automatic tests for the date rules (`npm test`)
+
+### Changed
+
+- Star dates are calculated much faster, so saving a star birthday and opening the calendar no longer pause
+
+### Fixed
+
+Dates
+
+- Margazhi star birthdays that fall in January now appear on the calendar, with the right countdown and email date
+- A star that never reaches a sunrise in its month now gets a date (the day it begins) instead of being skipped that year
+- Star birthdays no longer land just outside their Tamil month
+- A star that is still there on the first morning of a Tamil month, having begun in the month before, is no longer counted as a new date
+- Star dates are the same on every device, whatever its time zone
+- English dates no longer show a day early in time zones west of London
+- 29 February birthdays appear only in leap years, matching the email; the calendar used to show 1 March
+- Dates that don't exist, such as 31 April, can no longer be saved. Ones already saved are marked in the list
+- Wrong email dates stored by earlier versions are corrected when the calendar or the reminders list opens
+
+Saved data
+
+- If a reminder fails to load for editing, the form is not shown, so saving can't overwrite it
+- Correcting stored email dates in the background no longer undoes an edit made at the same time
+
+Display
+
+- The reminders list shows the date and age of the next birthday, and tapping it opens that date
+- Renaming a reminder also updates its automatic message; messages you wrote are kept
+- The calendar no longer shows dates such as "February 31"
+- Countdowns update by themselves when the app is left open overnight
+- A failed delete shows an error message
+- Settings no longer shows email as On when the saved choice couldn't be loaded
+- Birth years in the future are rejected, and negative ages are never shown
+
 ## [Unversioned] — 2026-10-22
 
 ### Security

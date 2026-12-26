@@ -1,70 +1,148 @@
 // ===========================================================================
 // src/utils/reminderDates.js
-// LOGIC ONLY — resolve a reminder to its Gregorian date for a given YEAR.
-// This is what makes reminders recur every year forever:
-//   - DOB:   trivial — same month/day each year.
-//   - Tamil: recalculated per year via findStarBirthday (date shifts yearly).
-// Tamil results are cached per (tamilMonth + tamilStar + year) so each combo is
-// computed at most once per session (and shared across reminders that match).
+// LOGIC ONLY — which dates a reminder falls on. The calendar, the list and the
+// stored email dates all use this file, so they always agree.
+//
+//   - Date / anniversary: the same day and month each year. 29 February exists
+//     only in leap years, so it is skipped in the others.
+//   - Tamil star: worked out for each year (see starDate.js). When the star
+//     comes twice in the month, the reminder's `starRepeat` decides which date
+//     counts.
+//
+// Dates are "YYYY-MM-DD" strings. Use parseIso() to turn one into a Date:
+// new Date("2027-01-15") means midnight in LONDON, which is still the 14th in
+// the Americas.
 // ===========================================================================
 
-import { findStarBirthday, toISODate } from "./starDate";
+import { findStarDates } from "./starDate.js";
 
-const tamilCache = new Map(); // key: `${tamilMonth}|${tamilStar}|${year}` -> ISO date string | null
+// `starRepeat` values. Reminders saved before v1.4.2 have none, so they use the
+// default.
+export const DEFAULT_STAR_REPEAT = "second";
 
-// Resolve ONE reminder to an ISO date (YYYY-MM-DD) in the given year, or null.
-export function resolveReminderDate(reminder, year) {
+// Leap years can be up to 8 years apart (2096 -> 2104).
+const MAX_YEARS_AHEAD = 8;
+const ONE_DAY_MS = 86400000;
+
+// ---------------------------------------------------------------------------
+// Date helpers — all in the device's own calendar
+// ---------------------------------------------------------------------------
+export function toIso(date) {
+  const mm = String(date.getMonth() + 1).padStart(2, "0");
+  const dd = String(date.getDate()).padStart(2, "0");
+  return `${date.getFullYear()}-${mm}-${dd}`;
+}
+
+export function parseIso(iso) {
+  const [year, month, day] = iso.split("-").map(Number);
+  return new Date(year, month - 1, day);
+}
+
+export function daysInMonth(year, month) {
+  return new Date(year, month, 0).getDate(); // month is 1–12
+}
+
+// Does this day and month exist in any year? 29 February does; 31 April doesn't.
+export function isValidDayMonth(day, month) {
+  return (
+    Number.isInteger(day) &&
+    Number.isInteger(month) &&
+    month >= 1 &&
+    month <= 12 &&
+    day >= 1 &&
+    day <= daysInMonth(2000, month) // 2000 was a leap year
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Which dates a reminder falls on
+// ---------------------------------------------------------------------------
+function chooseStarDates(dates, starRepeat = DEFAULT_STAR_REPEAT) {
+  if (dates.length < 2 || starRepeat === "both") return dates;
+  return starRepeat === "first" ? [dates[0]] : [dates.at(-1)];
+}
+
+// Every date a reminder falls on in one calendar year, earliest first. Can be
+// none (29 February), one, or more than one (star birthdays).
+export function reminderDatesInYear(reminder, year) {
   if (reminder.type === "dob") {
-    // Recurring on the same month/day every year.
-    if (reminder.month == null || reminder.day == null) return null;
-    const mm = String(reminder.month).padStart(2, "0");
-    const dd = String(reminder.day).padStart(2, "0");
-    return `${year}-${mm}-${dd}`;
+    const { day, month } = reminder;
+    if (!isValidDayMonth(day, month) || day > daysInMonth(year, month)) {
+      return [];
+    }
+    return [toIso(new Date(year, month - 1, day))];
   }
 
   if (reminder.type === "tamil") {
-    const { tamilMonth, tamilStar } = reminder;
-    if (!tamilMonth || !tamilStar) return null;
-    const key = `${tamilMonth}|${tamilStar}|${year}`;
-    if (tamilCache.has(key)) return tamilCache.get(key);
-    const d = findStarBirthday(tamilMonth, tamilStar, year);
-    const iso = d ? toISODate(d) : null;
-    tamilCache.set(key, iso);
-    return iso;
+    const { tamilMonth, tamilStar, starRepeat } = reminder;
+    // January belongs to the Margazhi that started the December before, so
+    // look at the Tamil months starting in both years and keep this year's.
+    return [year - 1, year]
+      .flatMap((startYear) =>
+        chooseStarDates(
+          findStarDates(tamilMonth, tamilStar, startYear),
+          starRepeat,
+        ),
+      )
+      .filter((iso) => Number(iso.slice(0, 4)) === year);
   }
 
-  return null;
+  return [];
 }
 
-// Resolve a whole list of reminders for a given MONTH of a year.
-// Returns a map: { dayOfMonth: [reminders...] } for that month.
-export function remindersForMonth(reminders, year, monthIndex) {
-  const map = {};
-  reminders.forEach((r) => {
-    const iso = resolveReminderDate(r, year);
-    if (!iso) return;
-    const d = new Date(iso);
-    if (d.getFullYear() === year && d.getMonth() === monthIndex) {
-      const k = d.getDate();
-      (map[k] = map[k] || []).push(r);
+// The next `count` dates on or after `fromDate`.
+export function upcomingDates(reminder, count, fromDate = new Date()) {
+  const from = toIso(fromDate);
+  const startYear = fromDate.getFullYear();
+  const dates = [];
+  // Enough years for `count` 29 Februaries, and a limit for a reminder that
+  // never has a date.
+  const lastYear = startYear + MAX_YEARS_AHEAD * count;
+  for (let year = startYear; year <= lastYear; year++) {
+    for (const iso of reminderDatesInYear(reminder, year)) {
+      if (iso >= from) dates.push(iso);
+      if (dates.length === count) return dates;
     }
-  });
-  return map;
+    // Nothing in 8 years means it never happens (e.g. an old "31 April").
+    if (dates.length === 0 && year - startYear >= MAX_YEARS_AHEAD) break;
+  }
+  return dates;
 }
 
-// Days until the next occurrence of a reminder (for the in-app banner).
-// Looks at this year and next year, returns the soonest upcoming.
-export function daysUntilNext(reminder, fromDate = new Date()) {
-  const thisYear = fromDate.getFullYear();
-  for (const year of [thisYear, thisYear + 1]) {
-    const iso = resolveReminderDate(reminder, year);
-    if (!iso) continue;
-    const target = new Date(iso);
-    target.setHours(0, 0, 0, 0);
-    const base = new Date(fromDate);
-    base.setHours(0, 0, 0, 0);
-    const diff = Math.round((target - base) / 86400000);
-    if (diff >= 0) return diff;
+// The next date on or after `fromDate`, or null if there never is one.
+export function nextReminderDate(reminder, fromDate = new Date()) {
+  return upcomingDates(reminder, 1, fromDate)[0] ?? null;
+}
+
+// Whole days from `fromDate` to a date string. 0 means today.
+export function daysUntil(iso, fromDate = new Date()) {
+  const from = parseIso(toIso(fromDate));
+  // Rounded because a daylight-saving change makes one day 23 or 25 hours long.
+  return Math.round((parseIso(iso) - from) / ONE_DAY_MS);
+}
+
+// Reminders for one month of the calendar: { dayOfMonth: [reminders] }.
+export function remindersForMonth(reminders, year, monthIndex) {
+  const byDay = {};
+  for (const reminder of reminders) {
+    for (const iso of reminderDatesInYear(reminder, year)) {
+      const date = parseIso(iso);
+      if (date.getMonth() !== monthIndex) continue;
+      (byDay[date.getDate()] ??= []).push(reminder);
+    }
   }
-  return null;
+  return byDay;
+}
+
+// Nobody is born in a future year, but a wedding can be planned for one.
+export function isFutureBirthYear({ occasion, year }, today = new Date()) {
+  return occasion !== "anniversary" && year > today.getFullYear();
+}
+
+// Age, or years married, on a date in `year`. Null when no year was given or
+// there is nothing sensible to show (the birth year itself, or before it).
+export function yearsAt(reminder, year) {
+  if (reminder.type !== "dob" || !reminder.year) return null;
+  const years = year - reminder.year;
+  return years > 0 ? years : null;
 }
