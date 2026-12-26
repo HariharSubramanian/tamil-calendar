@@ -158,8 +158,9 @@ aborts outright anywhere non-interactive.
 
 A CI job in its own workflow file, `.github/workflows/deploy-functions.yml` —
 **not** a second job in `deploy.yml`, so a functions deploy failure can never
-block the Hosting deploy — with a `paths: functions/**` filter, deploying from
-`main`. **Scope decided: `--only functions:dailyDigest`**, not
+block the Hosting deploy — with a `paths` filter for `functions/**` and
+`firestore.rules`, deploying from `main`. **Scope decided:
+`--only functions:dailyDigest,firestore:rules`**, not
 `--only functions --force`. A full `--only functions` aborts with _"Aborting
 because deletion cannot proceed in non-interactive mode"_ while the paused
 `dailyReminderEmails` orphan still exists, and GitHub Actions is always

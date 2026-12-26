@@ -17,6 +17,7 @@ All notable changes to this project are documented here.
 ### Changed
 
 - Star dates are calculated much faster, so saving a star birthday and opening the calendar no longer pause
+- The website is now deployed with Node 22, because the Firebase CLI no longer runs on Node 20
 
 ### Fixed
 
