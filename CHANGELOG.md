@@ -2,6 +2,34 @@
 
 All notable changes to this project are documented here.
 
+## [1.5.4] — 2026-12-27
+
+### Added
+
+- A menu on every page: Calendar, Reminders and Settings. It is at the bottom on phones and tablets, and at the top on laptops. Phones hide it while you add or edit a reminder
+- A laptop layout. The calendar is large, with names on the dates, and the chosen day and the next three reminders beside it. Reminders are in two columns
+- Dates and reminders can be opened with the keyboard, and a screen reader reads out the full date
+- Automatic tests of the look at five screen sizes: nothing cut off or behind the menu, readable colours, and everything big enough to tap
+
+### Changed
+
+- A deeper blue, and darker grey text and form borders, so that everything is easier to read
+- Bigger text and arrows on the calendar, and everything you can tap is at least 44 pixels high
+- "All Reminders" is now "Reminders". "Edit" and "Delete" are bigger, with words on laptops, and reminders for next year or later are no longer faded
+- "Sign out" is now in Settings
+- On phones and tablets, "Today" is at the top of the calendar, beside "+ Add", so it never crowds the name of the month
+- On tablets, pages are wider
+- On the form, the day and the month each have their own label
+
+### Fixed
+
+- The loading screen is shown while the app finds out who is signed in, instead of a blank page
+
+### Removed
+
+- Unused code for phone notifications, which delayed the start
+- The "View all" button, the Settings icon and the Close buttons that the menu replaces
+
 ## [1.5.3] — 2026-12-27
 
 ### Added

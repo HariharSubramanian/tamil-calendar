@@ -1,8 +1,10 @@
 import {
+  addLink,
   birthday,
   button,
   expect,
   expectToFit,
+  menuLink,
   star,
   test,
 } from "./helpers.js";
@@ -76,14 +78,14 @@ test("29 February is shown only in a leap year", async ({ page, person }) => {
   await expect(page.getByText("Leap's birthday!")).toBeVisible();
 });
 
-test("the buttons lead to the other pages", async ({ page, person }) => {
+test("the links lead to the other pages", async ({ page, person }) => {
   expect(person.uid).toBeTruthy();
-  await button(page, "+ Add").click();
+  await addLink(page).click();
   await expect(page).toHaveURL("/reminders/add");
   await button(page, "✕ Close").click();
-  await button(page, "View all").click();
+  await menuLink(page, "Reminders").click();
   await expect(page).toHaveURL("/reminders/list");
-  await button(page, "✕ Close").click();
+  await menuLink(page, "Calendar").click();
   await expect(page).toHaveURL("/calendar");
 });
 
@@ -145,6 +147,7 @@ test("left open overnight, a date or month the user picked stays", async ({ page
   await expect(page.getByText(/^January \d+, 2027$/)).toHaveCount(0);
 });
 
+// Today is in the top row, so the month name has its own row to itself.
 test("both Tamil months of every month fit on a small phone", async ({ page, person }) => {
   expect(person.uid).toBeTruthy();
   await page.setViewportSize({ width: 320, height: 640 });
@@ -165,7 +168,7 @@ test("both Tamil months of every month fit on a small phone", async ({ page, per
     expect(english.height, "English heading is on one line").toBeLessThan(35);
     if (i > 0) {
       const today = await boxOf(button(page, "↩ Today"));
-      expect(today.x).toBeGreaterThanOrEqual(english.x + english.width);
+      expect(english.y).toBeGreaterThanOrEqual(today.y + today.height);
       expect((await boxOf(tamil)).y).toBeGreaterThanOrEqual(today.y + today.height);
     }
     await button(page, "›").click();

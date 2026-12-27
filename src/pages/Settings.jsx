@@ -2,12 +2,11 @@
 // src/pages/Settings.jsx
 // The main email switch, which the daily email function reads to decide who gets
 // an email, and the reminders whose own switch is off; that is changed on each
-// reminder. At the bottom, privacy and "Delete my account", which are there even
-// when the rest is loading or could not be loaded.
+// reminder. At the bottom, "Sign out", privacy and "Delete my account", which are
+// there even when the rest is loading or could not be loaded.
 // ===========================================================================
 
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 import { listReminders } from "../firebase/reminders";
 import { getUserProfile, setNotifyByEmail } from "../firebase/userProfile";
@@ -16,20 +15,23 @@ import LoadingScreen from "../components/LoadingScreen";
 import LoadError from "../components/LoadError";
 import SwitchRow from "../components/SwitchRow";
 import AccountSection from "../components/AccountSection";
+import Page from "../components/Page";
 import { COLORS } from "../theme/colors";
 
 export default function Settings() {
   return (
-    <>
+    <Page>
       <EmailSettings />
+      <div style={{ marginTop: "28px" }}>
+        <SignOutButton />
+      </div>
       <AccountSection />
-    </>
+    </Page>
   );
 }
 
 function EmailSettings() {
   const { user } = useAuth();
-  const navigate = useNavigate();
   const [enabled, setEnabled] = useState(true);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -82,48 +84,12 @@ function EmailSettings() {
   if (loading) return <LoadingScreen message="Loading settings…" />;
   // Without the saved value, showing the switch would mean guessing On or Off.
   if (loadFailed) {
-    return (
-      <LoadError
-        message="Could not load your settings."
-        onClose={() => navigate("/reminders/list")}
-      />
-    );
+    return <LoadError message="Could not load your settings." />;
   }
 
   return (
-    <div
-      style={{
-        maxWidth: "480px",
-        margin: "0 auto",
-        padding: "16px",
-        fontFamily: "Noto Sans Tamil, system-ui, sans-serif",
-      }}
-    >
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          marginBottom: "12px",
-        }}
-      >
-        <button
-          onClick={() => navigate("/reminders/list")}
-          style={{
-            fontSize: "14px",
-            border: "1px solid #ddd",
-            borderRadius: "8px",
-            padding: "6px 12px",
-            cursor: "pointer",
-            background: "none",
-          }}
-        >
-          ✕ Close
-        </button>
-        <SignOutButton />
-      </div>
-
-      <h2 style={{ fontSize: "18px", fontWeight: 500, marginBottom: "16px" }}>
+    <>
+      <h2 style={{ fontSize: "20px", fontWeight: 600, marginBottom: "16px" }}>
         Settings
       </h2>
 
@@ -136,23 +102,27 @@ function EmailSettings() {
       />
 
       {error && (
-        <p style={{ color: "#c00", fontSize: "13px", marginTop: "10px" }}>
+        <p
+          style={{ color: COLORS.danger, fontSize: "13px", marginTop: "10px" }}
+        >
           {error}
         </p>
       )}
 
-      <p style={{ fontSize: "12px", color: "#999", marginTop: "14px" }}>
+      <p
+        style={{ fontSize: "13px", color: COLORS.textMuted, marginTop: "14px" }}
+      >
         Turning this off stops all reminder emails. Your reminders and the
         in-app calendar are unaffected.
       </p>
 
-      <h3 style={{ fontSize: "14px", fontWeight: 500, marginTop: "24px" }}>
+      <h3 style={{ fontSize: "15px", fontWeight: 600, marginTop: "24px" }}>
         Reminders with email off
       </h3>
       {listFailed ? (
         <p
           role="alert"
-          style={{ color: "#c00", fontSize: "13px", marginTop: "6px" }}
+          style={{ color: COLORS.danger, fontSize: "13px", marginTop: "6px" }}
         >
           Could not load this list. Please check your connection and try again.
         </p>
@@ -163,6 +133,7 @@ function EmailSettings() {
               {emailOff.map((r) => (
                 <li
                   key={r.id}
+                  className="user-text"
                   style={{
                     fontSize: "14px",
                     padding: "10px 0",
@@ -174,7 +145,13 @@ function EmailSettings() {
               ))}
             </ul>
           )}
-          <p style={{ fontSize: "12px", color: "#666", marginTop: "6px" }}>
+          <p
+            style={{
+              fontSize: "13px",
+              color: COLORS.textMuted,
+              marginTop: "6px",
+            }}
+          >
             {emailOff === null
               ? "Loading…"
               : emailOff.length === 0
@@ -183,6 +160,6 @@ function EmailSettings() {
           </p>
         </>
       )}
-    </div>
+    </>
   );
 }

@@ -3,6 +3,7 @@ import {
   button,
   card,
   dayBox,
+  editButton,
   emailSwitch,
   expect,
   expectToFit,
@@ -23,7 +24,7 @@ async function openForm(page) {
 
 async function openEdit(page, label) {
   await openList(page);
-  await card(page, label).getByTitle("Edit").click();
+  await editButton(page, label).click();
   await expect(button(page, "Update Reminder")).toBeVisible();
 }
 

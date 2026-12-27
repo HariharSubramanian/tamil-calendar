@@ -5,8 +5,8 @@
 // ===========================================================================
 
 import { useState, useEffect, useMemo } from "react";
-import { useNavigate } from "react-router-dom";
-import { Pencil, Trash2, Settings as SettingsIcon } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
+import { Pencil, Trash2 } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
 import { MONTH_TAMIL_TO_SCRIPT } from "../data/tamilMonths";
 import { NAK_TAMIL_TO_SCRIPT } from "../data/nakshatras";
@@ -19,8 +19,9 @@ import {
   parseIso,
   yearsAt,
 } from "../utils/reminderDates";
-import SignOutButton from "../components/SignOutButton";
+import Button from "../components/Button";
 import LoadingScreen from "../components/LoadingScreen";
+import Page from "../components/Page";
 import { COLORS, REMINDER } from "../theme/colors";
 
 export default function RemindersList() {
@@ -107,9 +108,6 @@ export default function RemindersList() {
     if (days === 1) return "Tomorrow";
     return `in ${days} days`;
   }
-  function goToCalendar(next) {
-    navigate("/calendar", next ? { state: { focusDate: next } } : undefined);
-  }
   function askToDelete(id) {
     if (deleting) return; // its result must show under its own reminder
     setDeleteFailed(false);
@@ -130,40 +128,40 @@ export default function RemindersList() {
     }
   }
 
-  const iconBtn = {
-    border: `1px solid ${COLORS.borderSoft}`,
-    borderRadius: "8px",
-    background: "none",
-    padding: "6px",
-    cursor: "pointer",
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-  };
-
-  const card = ({ r, next, days }, faded) => (
-    <div
-      key={r.id}
+  const tag = (text, color, background) => (
+    <span
       style={{
-        border: `1px solid ${COLORS.borderSoft}`,
-        borderRadius: "10px",
-        padding: "12px",
-        marginBottom: "8px",
-        opacity: faded ? 0.7 : 1,
+        fontSize: "12px",
+        fontWeight: 500,
+        color,
+        background,
+        borderRadius: "20px",
+        padding: "2px 8px",
+        whiteSpace: "nowrap",
       }}
     >
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "flex-start",
-        }}
-      >
-        <div
-          style={{ cursor: "pointer", flex: 1 }}
-          onClick={() => goToCalendar(next)}
+      {text}
+    </span>
+  );
+
+  const card = ({ r, next, days }) => (
+    <li
+      key={r.id}
+      className="user-text"
+      style={{
+        border: `1px solid ${COLORS.border}`,
+        borderRadius: "10px",
+        padding: "12px",
+      }}
+    >
+      <div className="card-row">
+        {/* Opens its date on the calendar. */}
+        <Link
+          to="/calendar"
+          state={next ? { focusDate: next } : undefined}
+          className="card-text"
         >
-          <div
+          <span
             style={{
               display: "flex",
               alignItems: "center",
@@ -171,70 +169,57 @@ export default function RemindersList() {
               flexWrap: "wrap",
             }}
           >
-            <span style={{ fontWeight: 500, fontSize: "14px" }}>{r.label}</span>
-            {days != null && (
-              <span
-                style={{
-                  fontSize: "10.5px",
-                  fontWeight: 500,
-                  color: REMINDER.text,
-                  background: REMINDER.bg,
-                  borderRadius: "20px",
-                  padding: "1px 8px",
-                }}
-              >
-                {countdown(days)}
-              </span>
-            )}
-            {r.emailMe === false && (
-              <span
-                style={{
-                  fontSize: "10.5px",
-                  fontWeight: 500,
-                  color: COLORS.navy,
-                  background: COLORS.navyBg,
-                  borderRadius: "20px",
-                  padding: "1px 8px",
-                }}
-              >
-                Email off
-              </span>
-            )}
-          </div>
-          <div
-            style={{ fontSize: "13px", color: COLORS.navy, marginTop: "2px" }}
+            <span
+              className="user-text"
+              style={{ fontWeight: 600, fontSize: "15px" }}
+            >
+              {r.label}
+            </span>
+            {days != null && tag(countdown(days), REMINDER.text, REMINDER.bg)}
+            {r.emailMe === false &&
+              tag("Email off", COLORS.navy, COLORS.navyBg)}
+          </span>
+          <span
+            style={{
+              display: "block",
+              fontSize: "14px",
+              color: COLORS.navy,
+              marginTop: "2px",
+            }}
           >
             {typeLabel(r)}
-          </div>
-          <div style={{ fontSize: "12px", color: "#666", marginTop: "3px" }}>
-            {next ? (
-              <>
-                {describeDate(next)}
-                {yearsSuffix(r, next)}
-              </>
-            ) : (
-              <span style={{ color: COLORS.danger }}>
-                This date doesn’t exist. Tap the pencil to correct it.
-              </span>
-            )}
-          </div>
-        </div>
-        <div style={{ display: "flex", gap: "6px", marginLeft: "8px" }}>
-          <button
-            style={iconBtn}
-            title="Edit"
-            onClick={() => navigate(`/reminders/add?edit=${r.id}`)}
+          </span>
+          <span
+            style={{
+              display: "block",
+              fontSize: "13px",
+              color: next ? COLORS.textMuted : COLORS.danger,
+              marginTop: "3px",
+            }}
           >
-            <Pencil size={16} color={COLORS.primary} />
-          </button>
-          <button
-            style={iconBtn}
-            title="Delete"
-            onClick={() => askToDelete(r.id)}
-          >
-            <Trash2 size={16} color={COLORS.danger} />
-          </button>
-        </div>
+            {next
+              ? `${describeDate(next)}${yearsSuffix(r, next)}`
+              : "This date doesn’t exist. Tap the pencil to correct it."}
+          </span>
+        </Link>
+        <Button
+          className="button card-button"
+          aria-label={`Edit ${r.label}`}
+          onClick={() => navigate(`/reminders/add?edit=${r.id}`)}
+          style={{ color: COLORS.primary }}
+        >
+          <Pencil size={18} aria-hidden="true" />
+          <span className="card-button-word">Edit</span>
+        </Button>
+        <Button
+          className="button card-button"
+          aria-label={`Delete ${r.label}`}
+          onClick={() => askToDelete(r.id)}
+          style={{ color: COLORS.danger }}
+        >
+          <Trash2 size={18} aria-hidden="true" />
+          <span className="card-button-word">Delete</span>
+        </Button>
       </div>
       {confirmId === r.id && (
         <div
@@ -246,14 +231,14 @@ export default function RemindersList() {
             borderRadius: "8px",
           }}
         >
-          <div style={{ fontSize: "13px", color: "#a33", marginBottom: "8px" }}>
+          <div style={{ fontSize: "14px", color: "#a33", marginBottom: "8px" }}>
             Delete “{r.label}”? This can’t be undone.
           </div>
           {deleteFailed && (
             <div
               role="alert"
               style={{
-                fontSize: "13px",
+                fontSize: "14px",
                 fontWeight: 600,
                 color: "#a33",
                 marginBottom: "8px",
@@ -263,167 +248,74 @@ export default function RemindersList() {
             </div>
           )}
           <div style={{ display: "flex", gap: "8px" }}>
-            <button
+            <Button
+              kind="dangerFilled"
               onClick={() => doDelete(r.id)}
               disabled={deleting}
-              style={{
-                fontSize: "12px",
-                background: COLORS.danger,
-                color: "#fff",
-                border: "none",
-                borderRadius: "6px",
-                padding: "6px 12px",
-                cursor: deleting ? "default" : "pointer",
-                opacity: deleting ? 0.6 : 1,
-              }}
             >
               {deleting ? "Deleting…" : "Delete"}
-            </button>
-            <button
-              onClick={() => setConfirmId(null)}
-              disabled={deleting}
-              style={{
-                fontSize: "12px",
-                background: "none",
-                color: "#666",
-                border: "1px solid #ddd",
-                borderRadius: "6px",
-                padding: "6px 12px",
-                cursor: "pointer",
-              }}
-            >
+            </Button>
+            <Button onClick={() => setConfirmId(null)} disabled={deleting}>
               Cancel
-            </button>
+            </Button>
           </div>
         </div>
       )}
-    </div>
+    </li>
   );
 
   if (loading) return <LoadingScreen message="Loading your reminders…" />;
   if (error) return <LoadingScreen onRetry={load} timeoutMs={0} />;
 
+  const heading = {
+    fontSize: "13px",
+    fontWeight: 600,
+    color: COLORS.primary,
+    textTransform: "uppercase",
+    letterSpacing: "0.04em",
+    margin: "20px 0 8px",
+  };
+
   return (
-    <div
-      style={{
-        maxWidth: "480px",
-        margin: "0 auto",
-        padding: "16px",
-        fontFamily: "Noto Sans Tamil, system-ui, sans-serif",
-      }}
-    >
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          marginBottom: "12px",
-        }}
-      >
-        <button
-          onClick={() => navigate("/calendar")}
-          style={{
-            fontSize: "14px",
-            border: "1px solid #ddd",
-            borderRadius: "8px",
-            padding: "6px 12px",
-            cursor: "pointer",
-            background: "none",
-          }}
-        >
-          ✕ Close
-        </button>
-        <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
-          <button
-            onClick={() => navigate("/settings")}
-            title="Settings"
-            style={iconBtn}
-          >
-            <SettingsIcon size={16} color={COLORS.navy} />
-          </button>
-          <SignOutButton />
+    <Page wide>
+      <div className="page-top">
+        <h2 className="page-title">Reminders</h2>
+        <div className="only-phone">
+          <Button kind="main" to="/reminders/add">
+            + Add
+          </Button>
         </div>
       </div>
 
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          marginBottom: "12px",
-        }}
-      >
-        <h2 style={{ fontSize: "18px", fontWeight: 500, margin: 0 }}>
-          All Reminders
-        </h2>
-        <button
-          onClick={() => navigate("/reminders/add")}
+      {list.length === 0 ? (
+        <p
           style={{
-            fontSize: "13px",
-            background: COLORS.primary,
-            color: "#fff",
-            border: "none",
-            borderRadius: "8px",
-            padding: "8px 14px",
-            cursor: "pointer",
-            fontWeight: 500,
+            fontSize: "14px",
+            color: COLORS.textMuted,
+            marginTop: "12px",
           }}
         >
-          + Add
-        </button>
-      </div>
-
-      {list.length === 0 ? (
-        <p style={{ fontSize: "13px", color: "#999" }}>
           No reminders yet. Tap “+ Add” to create one.
         </p>
       ) : (
         <>
-          <h3
-            style={{
-              fontSize: "12px",
-              fontWeight: 600,
-              color: COLORS.primary,
-              textTransform: "uppercase",
-              letterSpacing: "0.04em",
-              margin: "4px 0 8px",
-            }}
-          >
-            Upcoming this year
-          </h3>
+          <h3 style={heading}>Upcoming this year</h3>
           {thisYear.length === 0 ? (
-            <p
-              style={{
-                fontSize: "12.5px",
-                color: "#999",
-                marginBottom: "16px",
-              }}
-            >
+            <p style={{ fontSize: "14px", color: COLORS.textMuted }}>
               Nothing more this year.
             </p>
           ) : (
-            thisYear.map((item) => card(item, false))
+            <ul className="cards">{thisYear.map(card)}</ul>
           )}
 
           {later.length > 0 && (
             <>
-              <h3
-                style={{
-                  fontSize: "12px",
-                  fontWeight: 600,
-                  color: "#999",
-                  textTransform: "uppercase",
-                  letterSpacing: "0.04em",
-                  margin: "20px 0 8px",
-                }}
-              >
-                Next year or later
-              </h3>
-              {later.map((item) => card(item, true))}
+              <h3 style={heading}>Next year or later</h3>
+              <ul className="cards">{later.map(card)}</ul>
             </>
           )}
         </>
       )}
-    </div>
+    </Page>
   );
 }

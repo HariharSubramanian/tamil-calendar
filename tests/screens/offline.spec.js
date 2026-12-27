@@ -1,13 +1,18 @@
 // Losing the connection, then getting it back.
 import {
   CONNECTION,
+  addLink,
   birthday,
   button,
   card,
+  confirmDelete,
   dayBox,
+  deleteButton,
+  editButton,
   emailSwitch,
   expect,
   field,
+  menuLink,
   openList,
   test,
 } from "./helpers.js";
@@ -18,7 +23,7 @@ const offline = (page, yes) => page.context().setOffline(yes);
 const waitForLateChanges = (page) => page.waitForTimeout(4_000);
 
 async function fillForm(page, label) {
-  await button(page, "+ Add").click();
+  await addLink(page).click();
   await field(page, "Name / Label").fill(label);
   await dayBox(page).fill("15");
   await emailSwitch(page).click();
@@ -35,7 +40,7 @@ test("the list and calendar show an error, never an empty list", async ({ page, 
   await page.goto("/settings");
   await expect(emailSwitch(page, "Email reminders")).toBeVisible();
   await offline(page, true);
-  await button(page, "✕ Close").click();
+  await menuLink(page, "Reminders").click();
   await expect(page.getByText(LOAD_ERROR)).toBeVisible();
   await expect(page.getByText(/No reminders yet/)).toHaveCount(0);
   await offline(page, false);
@@ -43,7 +48,7 @@ test("the list and calendar show an error, never an empty list", async ({ page, 
   await expect(card(page, "Amma")).toBeVisible();
 
   await offline(page, true);
-  await button(page, "✕ Close").click();
+  await menuLink(page, "Calendar").click();
   await expect(page.getByText(LOAD_ERROR)).toBeVisible();
   await offline(page, false);
   await button(page, "↻ Retry").click();
@@ -92,7 +97,7 @@ test("a save whose answer was lost is not added twice", async ({ page, person })
 test("editing offline keeps the changes, and saves them once online", async ({ page, person }) => {
   await person.has(birthday("Amma", 15, 1, { emailMe: false }));
   await openList(page);
-  await card(page, "Amma").getByTitle("Edit").click();
+  await editButton(page, "Amma").click();
   await field(page, "Name / Label").fill("Amma 62");
   await offline(page, true);
   await button(page, "Update Reminder").click();
@@ -110,15 +115,15 @@ test("deleting offline shows an error and keeps the reminder", async ({ page, pe
   await person.has(birthday("Amma", 15, 1));
   await openList(page);
   const amma = card(page, "Amma");
-  await amma.getByTitle("Delete").click();
+  await deleteButton(page, "Amma").click();
   await offline(page, true);
-  await amma.getByText("Delete", { exact: true }).click();
+  await confirmDelete(page).click();
   await expect(button(page, "Deleting…")).toBeDisabled();
   await expect(amma).toContainText(`Could not delete. ${CONNECTION}`);
   await offline(page, false);
   await waitForLateChanges(page);
   expect(await person.saved()).toHaveLength(1);
-  await amma.getByText("Delete", { exact: true }).click();
+  await confirmDelete(page).click();
   await expect(page.getByText(/^No reminders yet/)).toBeVisible();
   expect(await person.saved()).toEqual([]);
 });

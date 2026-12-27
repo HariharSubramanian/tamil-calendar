@@ -23,6 +23,7 @@ Last updated: 27 December 2026
 | v1.5.1  | **Tests for the whole app.** Date rules, saving and loading, database rules, the real daily email function and every screen are tested on every pull request, using Firebase emulators. No change to the app itself.                                                                 |
 | v1.5.2  | **Calendar fixes.** The calendar names both Tamil months of each month, moves to the new day when left open overnight, and shows no age for a birth year such as "90" saved by an old version.                                                                                       |
 | v1.5.3  | **Privacy.** A privacy page in English and Tamil, and "Delete my account" in Settings. New versions reach users the next time they open a page, instead of up to an hour later.                                                                                                      |
+| v1.5.4  | **Better look.** One menu on every page, a laptop layout with names on the calendar's dates, a deeper blue, clearer text, bigger buttons, and dates that work with the keyboard. A loading screen instead of a blank page at the start. |
 
 v1.4.0 was released 5 September 2026 and verified end to end on 6 September: the scheduled run fired unattended, wrote to the `mail` collection, and the email arrived.
 
@@ -30,13 +31,12 @@ v1.4.0 was released 5 September 2026 and verified end to end on 6 September: the
 
 ## What comes next
 
-1. **v1.5.3** — privacy page and "Delete my account" (this version)
-2. **v1.5.4** — better look
-3. **v1.6.0** — saved wish
-4. **v1.6.1** — wish emails
-5. **v1.6.2** — tidy-up
-6. **v1.7** — theme switcher
-7. **v2.0** — Android and iPhone app
+1. **v1.5.4** — better look (this version)
+2. **v1.6.0** — saved wish
+3. **v1.6.1** — wish emails
+4. **v1.6.2** — tidy-up
+5. **v1.7** — theme switcher
+6. **v2.0** — Android and iPhone app
 
 ---
 
@@ -92,7 +92,7 @@ The review also confirmed two things are already correct: no secrets are committ
 Still to do before public sign-up:
 
 - **Security limits.** Review and set suitable limits.
-- **Accessibility.** Review the app and fix what is found.
+- **Accessibility.** Partly done in v1.5.4: contrast, tap sizes, form labels and the keyboard are fixed and tested. Still to do: try the app with a real screen reader.
 - ~~**Privacy.** Review how personal data is handled and explained to users.~~ Done in v1.5.3: a privacy page and "Delete my account".
 
 ---
@@ -109,7 +109,7 @@ Closes gaps in what v1.4.0 shipped.
 
 ## v1.5.4 — better look
 
-Details still to be decided.
+One app with two layouts, chosen by the width of the window alone (`src/index.css`): one column below 900px, and the laptop layout from 900px. The menu, the page and the buttons are shared parts: `Layout.jsx`, `Page.jsx` and `Button.jsx` in `src/components`.
 
 ---
 
@@ -156,7 +156,7 @@ Four pieces were needed. Two are now done:
 - **FCM delivery** — still to build.
 - **Notification permission and per-device tokens** stored in Firestore — still to build.
 
-**A service worker does not exist and is required.** This is the main structural gap. Note that `getMessaging` is currently initialised but unused, and its top-level `await isSupported()` blocks module execution on an IndexedDB probe at startup — that dead code should be removed or properly wired, not left as-is.
+**A service worker does not exist and is required.** This is the main structural gap. The unused messaging code was removed in v1.5.4, so this starts from nothing.
 
 ---
 
@@ -192,11 +192,11 @@ From the HAR performance analysis of 5 September 2026. The app is healthy; perce
 
 **No code splitting.** A single 829 KB bundle (224 KB brotli). Every route waits for the whole thing, including `panchangam-js`.
 
-**Blank screen on load.** `AuthProvider` renders `{!loading && children}`, so nothing at all renders until `onAuthStateChanged` resolves — a white screen rather than a spinner. Showing `LoadingScreen` instead would be a small, visible win.
+**Blank screen on load.** Mostly fixed in v1.5.4: `LoadingScreen` is shown until `onAuthStateChanged` resolves. The page is still blank while the bundle itself downloads (see code splitting above).
 
 **Firestore long-polling.** A Listen/channel request every ~1.5 s indefinitely, each returning 11 bytes. Background chatter and phone battery cost.
 
-**Dead FCM code.** Ships roughly 20 KB and blocks module execution at startup (see phone notifications above).
+**Dead FCM code.** Fixed. Removed in v1.5.4.
 
 **Minor waste.** `icon-192.png` fetched 3–4 times; the Tamil font fetched twice.
 

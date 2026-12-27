@@ -4,6 +4,7 @@ import {
   card,
   expect,
   expectToFit,
+  menuLink,
   openList,
   signIn,
   test,
@@ -55,6 +56,9 @@ for (const path of ["/calendar", "/reminders/list", "/reminders/add", "/settings
   test(`signing out works from ${path}`, async ({ page, person }) => {
     expect(person.uid).toBeTruthy();
     await page.goto(path);
+    // Phones have no menu on the form.
+    if (path === "/reminders/add") await button(page, "✕ Close").click();
+    await menuLink(page, "Settings").click();
     await button(page, "Sign out").click();
     await expect(button(page, "Sign in with Google")).toBeVisible();
     await page.goto("/reminders/list");
@@ -66,6 +70,7 @@ test("the next person to sign in doesn't see the last one's reminders", async ({
   await person.has(birthday("Private", 15, 1));
   await openList(page);
   await expect(card(page, "Private")).toBeVisible();
+  await menuLink(page, "Settings").click();
   await button(page, "Sign out").click();
   await expect(button(page, "Sign in with Google")).toBeVisible();
   const next = await signIn(page, `next-${person.uid}`);

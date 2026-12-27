@@ -1,3 +1,295 @@
 @import "tailwindcss";
 /* Words in the tests must not add styles to the live site. */
 @source not "../tests";
+
+/* ---------------------------------------------------------------------------
+   Layout only; colours are in src/theme/colors.js.
+   Below 900px: one column, menu at the bottom. From 900px: the laptop layout.
+   The insets are the iPhone's home bar and, sideways, its camera notch.
+   --------------------------------------------------------------------------- */
+:root {
+  --menu-height: 64px;
+}
+
+body {
+  font-family: "Noto Sans Tamil", system-ui, sans-serif;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right)
+    env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+
+.page {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 16px 16px 24px;
+}
+
+/* The title of a page, with its buttons on the right. */
+.page-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+.page-title {
+  margin-right: auto;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+/* Text people typed, which can be one very long word. */
+.user-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Tailwind makes these too pale to read. The colour is textMuted. */
+::placeholder {
+  color: #5f6368;
+  opacity: 1;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 1px solid;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+  cursor: pointer;
+}
+.button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* Menu */
+.menu {
+  position: fixed;
+  z-index: 10;
+  inset: auto 0 0;
+  height: calc(var(--menu-height) + env(safe-area-inset-bottom));
+  padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
+  border-top: 1px solid;
+}
+.menu-inner {
+  height: 100%;
+}
+.menu-links {
+  display: flex;
+  max-width: 640px;
+  height: 100%;
+  margin: 0 auto;
+}
+.menu-link {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  font-size: 13px;
+}
+.menu-name,
+.menu-add {
+  display: none;
+}
+.layout {
+  padding-bottom: var(--menu-height);
+}
+@media (width < 900px) {
+  /* Moving with the Tab key never leaves something behind the menu. */
+  html {
+    scroll-padding-bottom: calc(
+      var(--menu-height) + env(safe-area-inset-bottom) + 8px
+    );
+  }
+  .layout-form {
+    padding-bottom: 0;
+  }
+  .layout-form .menu {
+    display: none;
+  }
+}
+
+/* Calendar */
+.month-title {
+  font-size: clamp(16px, 5vw, 20px);
+  white-space: nowrap;
+}
+.day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  min-height: 50px;
+  padding: 5px 2px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  font-size: 16px;
+  cursor: pointer;
+}
+.day-dots {
+  display: flex;
+  gap: 3px;
+  margin-top: 3px;
+}
+.only-laptop,
+.day-names,
+.coming-up-title,
+.coming-up-date,
+.coming-up li:nth-child(n + 2) {
+  display: none;
+}
+
+/* Reminders */
+.cards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+}
+.card-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.card-text {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+}
+.card-button {
+  flex: none;
+  width: 44px;
+  padding: 0;
+}
+.card-button-word {
+  display: none;
+}
+
+@media (width >= 900px) {
+  .page-wide {
+    max-width: 1180px;
+  }
+  .only-phone {
+    display: none;
+  }
+  .only-laptop {
+    display: block;
+  }
+
+  .layout {
+    padding-bottom: 0;
+  }
+  .menu {
+    position: static;
+    height: auto;
+    padding: 0;
+    border-top: none;
+    border-bottom: 1px solid;
+  }
+  .menu-inner {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 10px 16px;
+  }
+  .menu-name {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 18px;
+  }
+  .menu-links {
+    max-width: none;
+    margin: 0;
+    flex: 1;
+    gap: 4px;
+  }
+  .menu-link {
+    flex: none;
+    flex-direction: row;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 14px;
+    border-radius: 10px;
+    font-size: 15px;
+  }
+  .menu-add {
+    display: block;
+  }
+
+  .calendar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 320px;
+    grid-template-rows: auto 1fr;
+    grid-template-areas:
+      "month day"
+      "month coming";
+    column-gap: 28px;
+    margin-top: 8px;
+  }
+  .calendar-month {
+    grid-area: month;
+  }
+  .calendar-day {
+    grid-area: day;
+  }
+  .coming-up {
+    grid-area: coming;
+  }
+  .month-title {
+    font-size: 24px;
+  }
+  .day {
+    align-items: stretch;
+    min-height: 104px;
+    padding: 6px;
+    border-color: var(--day-line);
+  }
+  .day-dots {
+    display: none;
+  }
+  .day-names {
+    display: block;
+    margin-top: 4px;
+    text-align: left;
+    font-size: 13px;
+    line-height: 1.45;
+  }
+  /* A long name gets two lines here, and is shown whole beside the month. */
+  .day-name {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    margin-bottom: 3px;
+  }
+  .coming-up-title,
+  .coming-up-date {
+    display: block;
+  }
+  .coming-up li:nth-child(n + 2) {
+    display: list-item;
+  }
+
+  .cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .card-button {
+    width: auto;
+    padding: 8px 16px;
+  }
+  .card-button-word {
+    display: inline;
+  }
+}

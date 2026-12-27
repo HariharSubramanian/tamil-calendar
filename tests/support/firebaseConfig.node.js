@@ -11,5 +11,4 @@ connectAuthEmulator(auth, `http://127.0.0.1:${AUTH_PORT}`, {
 });
 export const db = getFirestore(app);
 connectFirestoreEmulator(db, "127.0.0.1", FIRESTORE_PORT);
-export const messaging = null;
 export default app;

@@ -4,8 +4,9 @@
 // signing in. Change both languages together, and only when it stays true.
 // ===========================================================================
 
-import { Link } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
+import Button from "../components/Button";
+import Page from "../components/Page";
 import { COLORS } from "../theme/colors";
 
 const ENGLISH = {
@@ -55,9 +56,7 @@ const TAMIL = {
 function Text({ title, parts, as: Title }) {
   return (
     <>
-      <Title
-        style={{ fontSize: "20px", fontWeight: 600, color: COLORS.navy }}
-      >
+      <Title style={{ fontSize: "20px", fontWeight: 600, color: COLORS.navy }}>
         {title}
       </Title>
       {parts.map(([heading, body]) => (
@@ -78,28 +77,10 @@ function Text({ title, parts, as: Title }) {
 export default function Privacy() {
   const { user } = useAuth();
   return (
-    <main
-      style={{
-        maxWidth: "480px",
-        margin: "0 auto",
-        padding: "16px 16px 40px",
-        color: COLORS.text,
-        fontFamily: "Noto Sans Tamil, system-ui, sans-serif",
-      }}
-    >
-      <Link
-        to={user ? "/settings" : "/"}
-        style={{
-          display: "inline-block",
-          fontSize: "14px",
-          border: "1px solid #ddd",
-          borderRadius: "8px",
-          padding: "10px 14px",
-          marginBottom: "16px",
-        }}
-      >
+    <Page>
+      <Button to={user ? "/settings" : "/"} style={{ marginBottom: "16px" }}>
         ← Back
-      </Link>
+      </Button>
       <Text as="h1" {...ENGLISH} />
       <section
         lang="ta"
@@ -111,6 +92,6 @@ export default function Privacy() {
       >
         <Text as="h2" {...TAMIL} />
       </section>
-    </main>
+    </Page>
   );
 }

@@ -1,9 +1,9 @@
 import {
   birthday,
-  button,
   emailSwitch,
   expect,
   expectToFit,
+  menuLink,
   test,
 } from "./helpers.js";
 
@@ -43,11 +43,11 @@ test("only reminders with email off are listed", async ({ page, person }) => {
   await expect(page.getByRole("listitem")).toHaveText(["Off"]);
 });
 
-test("Settings opens from the list and closes back to it", async ({ page, person }) => {
+test("Settings opens from the list, and the menu leads back to it", async ({ page, person }) => {
   expect(person.uid).toBeTruthy();
-  await button(page, "View all").click();
-  await page.getByTitle("Settings").click();
+  await menuLink(page, "Reminders").click();
+  await menuLink(page, "Settings").click();
   await expect(page).toHaveURL("/settings");
-  await button(page, "✕ Close").click();
+  await menuLink(page, "Reminders").click();
   await expect(page).toHaveURL("/reminders/list");
 });

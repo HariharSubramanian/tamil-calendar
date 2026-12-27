@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState } from "react";
 import { onAuthStateChanged } from "firebase/auth";
 import { auth } from "../firebase/config";
 import { upsertUserProfile } from "../firebase/userProfile";
+import LoadingScreen from "../components/LoadingScreen";
 
 const AuthContext = createContext(null);
 export function AuthProvider({ children }) {
@@ -34,7 +35,7 @@ export function AuthProvider({ children }) {
         showAccountDeleted: () => setAccountDeleted(true),
       }}
     >
-      {!loading && children}
+      {loading ? <LoadingScreen /> : children}
     </AuthContext.Provider>
   );
 }
