@@ -2,6 +2,29 @@
 
 All notable changes to this project are documented here.
 
+## [1.5.5] — 2026-12-28
+
+### Added
+
+- The chosen day shows its Tamil month, day and star at sunrise, such as "மார்கழி 12 · ஆயில்யம்"
+- On laptops, every date shows its Tamil day number, and the Tamil month name where a month starts
+- "Edit" beside each reminder of the chosen day, and "Add a reminder for this date", which fills in the day and month. Both return to the same date, or to the reminder's next date if it moved
+- Swipe sideways on the month to change it
+- On laptops, the reminders under "Coming up" are buttons that open their date
+
+### Changed
+
+- On laptops, the whole month fits in the window without scrolling, even with six weeks
+- On laptops, names on the dates take one line each, with "+1", "+2" and so on for the rest. Small boxes show a dot
+- On laptops, "Coming up" leaves out what the chosen day already shows
+- Full dates on the calendar are always written like "Sunday, 27 December 2026"
+- "+ Add" always opens an empty form, even from a filled-in one
+- The installed app can be turned sideways
+
+### Removed
+
+- The "Reminder" tag, and the email address at the bottom of the calendar. The address is still in Settings
+
 ## [1.5.4] — 2026-12-27
 
 ### Added

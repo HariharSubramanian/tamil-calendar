@@ -1,5 +1,6 @@
-// Shared by every screen test: a fixed date, a blocked internet, a new user for
-// each test, and short names for things on the pages.
+// Shared by every screen test: a fixed date, a blocked internet, the real font, a
+// new user for each test, and short names for things on the pages.
+import { readFile } from "node:fs/promises";
 import process from "node:process";
 import { test as base, expect } from "@playwright/test";
 import {
@@ -13,13 +14,25 @@ export const TODAY = "2027-01-11T10:00:00+05:30"; // a Monday
 export const CONNECTION = "Please check your connection and try again.";
 
 const isLocal = (url) => ["127.0.0.1", "localhost"].includes(url.hostname);
-// Requests the live app makes too: its font, the script for the Google window
+// Requests the live app makes too: the script for the Google window
 // (loaded ahead of time on phones), and the small picture Firestore asks for to
 // find out if there is any internet.
 const isExpected = (url) =>
-  /^fonts\.(googleapis|gstatic)\.com$/.test(url.hostname) ||
   url.href.startsWith("https://apis.google.com/js/api.js") ||
   url.href.startsWith("https://www.google.com/images/cleardot.gif");
+// The live app's font, kept in ./font, because it is wider than the fallback.
+// `latin`, `latin-ext` and `tamil` are the parts that Google Fonts sends.
+const isFont = (url) => /^fonts\.(googleapis|gstatic)\.com$/.test(url.hostname);
+const fontFile = (name) => readFile(new URL(`./font/${name}`, import.meta.url));
+async function sendFont(route) {
+  const url = new URL(route.request().url());
+  const isStyle = url.hostname === "fonts.googleapis.com";
+  await route.fulfill({
+    contentType: isStyle ? "text/css" : "font/woff2",
+    headers: { "Access-Control-Allow-Origin": "*" },
+    body: await fontFile(isStyle ? "font.css" : url.pathname.slice(1)),
+  });
+}
 let people = 0;
 
 export const test = base.extend({
@@ -36,6 +49,7 @@ export const test = base.extend({
         return route.abort();
       },
     );
+    await context.route(isFont, sendFont); // tried before the rule above
     page.on("pageerror", (error) => crashes.push(error.message));
     await page.clock.setFixedTime(TODAY);
     await run(page);
@@ -95,6 +109,10 @@ export const star = (label, tamilMonth, tamilStar, more = {}) => ({
   alertMessage: `${label}'s star birthday!`,
   ...more,
 });
+
+// One date of the month on screen, found by its full name for a screen reader.
+export const dateBox = (page, number) =>
+  page.getByRole("button", { name: new RegExp(`^[A-Z][a-z]+, ${number} [A-Z]`) });
 
 export const button = (page, name) =>
   page.getByRole("button", { name, exact: true });

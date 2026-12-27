@@ -27,8 +27,11 @@ falls that day. Built for personal and family use.
     second or both. The default is the second.
   - If the Sun changes sign after sunset, the Tamil month starts the next day.
 - **Reminders-only calendar** — month grid marking days that have a reminder, with
-  both Tamil months of the month shown. Phones show the next reminder above it; laptops
-  show names on the dates, and the chosen day and the next three reminders beside it.
+  both Tamil months of the month shown. The chosen day shows its Tamil month, day and star
+  at sunrise, and its reminders can be edited or added to from there. Swiping sideways on
+  the month changes it. Phones show the next reminder above the month; laptops show the
+  whole month without scrolling, with names and Tamil dates on the dates, and the chosen
+  day and the next three reminders beside it.
 - **Reminders list** — split into "Upcoming this year" and "Next year or
   later", each with an "in N days" countdown; tap a reminder to jump the calendar to that date.
 - **Daily email digest** — one email at 06:00 in each user's own time zone, listing
@@ -126,7 +129,8 @@ npx playwright install chromium
 
 **They can't touch live data.** They use a made-up project, `demo-ninaivootal`, and stop
 if the project or the emulator addresses are anything else (`tests/support/onlyEmulators.js`).
-The screen tests also block the internet. Only `src/firebase/config.js` and
+The screen tests also block the internet; the real Noto Sans Tamil font comes from
+`tests/screens/font` (with its licence), because it is wider than the fallback font. Only `src/firebase/config.js` and
 `src/firebase/confirmWithGoogle.js` are swapped for test versions, and only in the test build; `tests/integration/liveBuild.test.js` checks that
 the live build contains none of it.
 
@@ -147,7 +151,7 @@ All app routes are defined in `src/main.jsx`. Everything except `/` and `/privac
 | ----------------- | --------------- | ------------------------------------------------------------------------------------ |
 | `/`               | `LoginPage`     | Bilingual landing + Google sign-in. Redirects to `/calendar` when already signed in. |
 | `/calendar`       | `CalendarPage`  | Reminders-only month calendar.                                                       |
-| `/reminders/add`  | `AddReminder`   | Add a reminder. `?edit=<id>` reuses the same form to edit.                           |
+| `/reminders/add`  | `AddReminder`   | Add a reminder. `?edit=<id>` reuses the same form to edit. Opened from a day of the calendar, it returns to that day. |
 | `/reminders/list` | `RemindersList` | All reminders, sorted by next occurrence.                                            |
 | `/settings`       | `Settings`      | Main email switch, reminders with email off, "Sign out" and "Delete my account".     |
 | `/privacy`        | `Privacy`       | What is saved and who can see it, in English and Tamil. Opens without signing in.    |
@@ -155,15 +159,28 @@ All app routes are defined in `src/main.jsx`. Everything except `/` and `/privac
 
 ### Phone and laptop layouts
 
-There is one app and one set of pages. `src/index.css` alone decides the layout, by the
+There is one app and one set of pages. `src/index.css` decides the layout, by the
 width of the window: one column below 900px (up to 640px wide), and the laptop layout from
 900px (up to 1180px wide; the form, Settings and Privacy stay at 640px).
 
 - `src/components/Layout.jsx` puts the menu around every page of a signed-in user. It is
   fixed at the bottom below 900px, and hidden there while the form is open.
 - `src/components/Page.jsx` is the middle of a page, and `Button.jsx` every ordinary button.
-- `tests/screens/layout.spec.js` checks every page at five widths: nothing cut off, text
+- "Coming up" on the calendar is the one part with different contents on phones and
+  laptops, so it uses `src/hooks/useIsLaptop.js`.
+- On laptops, the height of the calendar's rows comes from the height of the window (60 to
+  104px), so six weeks fit. Each date box then measures itself (container queries): from
+  85x62px it shows words, from 85x75px two names, and below that a dot. If you change the
+  space above or below the month, change the `220px` in `src/index.css` too.
+- `tests/screens/layout.spec.js` checks every page at six widths: nothing cut off, text
   contrast of 4.5:1, form borders of 3:1, and everything you can tap at least 44px high.
+
+### Tamil dates
+
+`tamilDateOf` and `starOfDay` in `src/utils/starDate.js` give the Tamil date and star of a
+day, from the same month starts and sunrise star as the star birthdays, so they always
+agree. `src/utils/tamilDate.js` is an approximate table, used only for the two month names
+above the calendar.
 
 > `src/App.jsx` / `src/App.css` and `src/assets/*.svg` are leftovers from the
 > Vite starter and are not imported anywhere.

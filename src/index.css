@@ -11,6 +11,11 @@
   --menu-height: 64px;
 }
 
+/* A sideways swipe on the calendar must not also be the browser's Back. */
+html {
+  overscroll-behavior-x: none;
+}
+
 body {
   font-family: "Noto Sans Tamil", system-ui, sans-serif;
   padding: env(safe-area-inset-top) env(safe-area-inset-right)
@@ -122,6 +127,15 @@ body {
   font-size: clamp(16px, 5vw, 20px);
   white-space: nowrap;
 }
+.month-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px;
+  margin-top: 12px;
+}
+.day-box {
+  display: contents;
+}
 .day {
   display: flex;
   flex-direction: column;
@@ -134,16 +148,19 @@ body {
   font-size: 16px;
   cursor: pointer;
 }
+.day-today .day-number {
+  font-weight: 600;
+}
 .day-dots {
   display: flex;
   gap: 3px;
   margin-top: 3px;
 }
 .only-laptop,
+.day-more,
 .day-names,
-.coming-up-title,
-.coming-up-date,
-.coming-up li:nth-child(n + 2) {
+.day-month,
+.day-tamil {
   display: none;
 }
 
@@ -235,7 +252,6 @@ body {
       "month day"
       "month coming";
     column-gap: 28px;
-    margin-top: 8px;
   }
   .calendar-month {
     grid-area: month;
@@ -249,37 +265,111 @@ body {
   .month-title {
     font-size: 24px;
   }
+  .coming-up-item {
+    display: block;
+    width: 100%;
+    min-height: 44px;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  /* Six rows of dates always fit in the window: 220px is everything above and
+     below them (the menu, the headings, the gaps and the edges of the page). */
+  .month-grid {
+    grid-template-rows: auto;
+    grid-auto-rows: clamp(60px, (100vh - 220px) / 6, 104px);
+    margin-top: 8px;
+  }
+  /* The contents can't change the size of the box, and are chosen by it below. */
+  .day-box {
+    display: block;
+    min-width: 0;
+    container: day / size;
+  }
   .day {
-    align-items: stretch;
-    min-height: 104px;
-    padding: 6px;
+    position: relative;
+    display: grid;
+    grid-template: 20px minmax(0, 1fr) 14px / auto minmax(0, 1fr);
+    align-items: center;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    padding: 4px 5px 3px;
     border-color: var(--day-line);
   }
+  .day-today {
+    padding: 3px 4px 2px; /* its border is 1px thicker */
+  }
+  .day-number {
+    grid-area: 1 / 1;
+    justify-self: start;
+    font-size: 20px;
+    line-height: 20px;
+  }
+  .day-number,
+  .day-today .day-number {
+    font-weight: 700;
+  }
+  .day-more {
+    grid-area: 1 / 2;
+    justify-self: end;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 16px;
+  }
+  .day-dots,
+  .day-names,
+  .day-month {
+    grid-area: 2 / 1 / 3 / 3;
+    margin: 0;
+    text-align: center;
+    font-size: 12px;
+    line-height: 16px;
+  }
   .day-dots {
+    justify-self: center;
+  }
+  .day-dots span:nth-child(n + 2) {
     display: none;
   }
-  .day-names {
+  .day-tamil {
     display: block;
-    margin-top: 4px;
-    text-align: left;
-    font-size: 13px;
-    line-height: 1.45;
+    grid-area: 3 / 1 / 4 / 3;
+    justify-self: end;
+    font-size: 12px;
+    line-height: 14px;
   }
-  /* A long name gets two lines here, and is shown whole beside the month. */
+  /* One line each. A long name is shown whole beside the month. */
   .day-name {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    overflow: hidden;
-    overflow-wrap: anywhere;
-    margin-bottom: 3px;
-  }
-  .coming-up-title,
-  .coming-up-date {
     display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
-  .coming-up li:nth-child(n + 2) {
-    display: list-item;
+  .day-name:nth-child(2) {
+    display: none;
+  }
+
+  /* A small box shows a dot. From here on there is room for words. */
+  @container day (width >= 85px) and (height >= 62px) {
+    .day-dots {
+      display: none;
+    }
+    .day-names,
+    .day-month,
+    .day-more-one {
+      display: block;
+    }
+  }
+  /* Room for two names. */
+  @container day (width >= 85px) and (height >= 75px) {
+    .day-name:nth-child(2),
+    .day-more-two {
+      display: block;
+    }
+    .day-more-one {
+      display: none;
+    }
   }
 
   .cards {

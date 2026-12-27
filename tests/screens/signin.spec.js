@@ -27,6 +27,12 @@ test("every page needs sign-in", async ({ page }) => {
   }
 });
 
+// The email address is only in Settings.
+async function expectSignedInAs(page, { email }) {
+  await menuLink(page, "Settings").click();
+  await expect(page.getByText(`sent to ${email}`)).toBeVisible();
+}
+
 test("a failed sign-in shows a message", async ({ page }) => {
   await page.goto("/");
   await page.evaluate(() => (window.open = () => null)); // the window is blocked
@@ -37,7 +43,7 @@ test("a failed sign-in shows a message", async ({ page }) => {
 
 test("signing in opens the calendar and creates the profile", async ({ page, person }) => {
   await expect(page).toHaveURL("/calendar");
-  await expect(page.getByText(person.email)).toBeVisible();
+  await expectSignedInAs(page, person);
   expect(await person.profile()).toMatchObject({
     email: person.email,
     displayName: "Meena",
@@ -49,7 +55,7 @@ test("signing in opens the calendar and creates the profile", async ({ page, per
 
 test("the user stays signed in after a reload", async ({ page, person }) => {
   await page.reload();
-  await expect(page.getByText(person.email)).toBeVisible();
+  await expectSignedInAs(page, person);
 });
 
 for (const path of ["/calendar", "/reminders/list", "/reminders/add", "/settings"]) {
@@ -74,8 +80,9 @@ test("the next person to sign in doesn't see the last one's reminders", async ({
   await button(page, "Sign out").click();
   await expect(button(page, "Sign in with Google")).toBeVisible();
   const next = await signIn(page, `next-${person.uid}`);
-  await expect(page.getByText(next.email)).toBeVisible();
+  await expect(page.getByText("January 2027", { exact: true })).toBeVisible();
   await expect(page.getByText("Private")).toHaveCount(0);
+  await expectSignedInAs(page, next);
   await openList(page);
   await expect(page.getByText(/^No reminders yet/)).toBeVisible();
 });

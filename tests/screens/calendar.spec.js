@@ -2,6 +2,7 @@ import {
   addLink,
   birthday,
   button,
+  dateBox as day,
   expect,
   expectToFit,
   menuLink,
@@ -9,7 +10,8 @@ import {
   test,
 } from "./helpers.js";
 
-const day = (page, number) => page.getByText(String(number), { exact: true });
+// "Coming up" shows full dates too, so look for the chosen one only here.
+const chosenDay = (page) => page.locator(".calendar-day");
 
 test("today, the month and the next reminder are shown", async ({ page, person }) => {
   await person.has(birthday("Amma", 15, 1), birthday("Appa", 2, 2));
@@ -17,7 +19,7 @@ test("today, the month and the next reminder are shown", async ({ page, person }
   await expect(page.getByText("January 2027", { exact: true })).toBeVisible();
   await expect(page.getByText("மார்கழி – தை மாதம்", { exact: true })).toBeVisible();
   await expect(page.getByText("Amma — in 4 days")).toBeVisible();
-  await expect(page.getByText("January 11, 2027")).toBeVisible();
+  await expect(chosenDay(page).getByText("Monday, 11 January 2027")).toBeVisible();
   await expect(page.getByText("No reminders on this day.")).toBeVisible();
   await expect(day(page, 31)).toBeVisible();
   await expectToFit(page);
@@ -36,19 +38,20 @@ test("tapping a day shows its reminders of every type", async ({ page, person })
   );
   await page.goto("/calendar");
   await day(page, 29).click();
-  await expect(page.getByText("January 29, 2027")).toBeVisible();
+  await expect(chosenDay(page).getByText("Friday, 29 January 2027")).toBeVisible();
   await expect(page.getByText("Birthday (turning 62)", { exact: true })).toBeVisible();
   await expect(page.getByText("Anniversary (1 year)", { exact: true })).toBeVisible();
   await expect(page.getByText("Star Birthday", { exact: true })).toBeVisible();
   await expect(page.getByText("Buy flowers")).toBeVisible();
   await day(page, 29).click();
-  await expect(page.getByText("January 29, 2027")).toHaveCount(0);
+  await expect(chosenDay(page).getByText("Friday, 29 January 2027")).toHaveCount(0);
 });
 
-test("a reminder today says so", async ({ page, person }) => {
+test("a reminder today says so", async ({ page, person, isMobile }) => {
   await person.has(birthday("Amma", 11, 1));
   await page.goto("/calendar");
-  await expect(page.getByText("Amma — today!")).toBeVisible();
+  // On a laptop the chosen day already shows it, so "Coming up" leaves it out.
+  await expect(page.getByText("Amma — today!")).toHaveCount(isMobile ? 1 : 0);
   await expect(page.getByText("Amma's birthday!")).toBeVisible();
 });
 
@@ -58,13 +61,13 @@ test("moving between months and back to today", async ({ page, person }) => {
   await day(page, 31).click();
   await button(page, "›").click();
   await expect(page.getByText("February 2027", { exact: true })).toBeVisible();
-  await expect(page.getByText("February 28, 2027")).toBeVisible();
+  await expect(chosenDay(page).getByText("Sunday, 28 February 2027")).toBeVisible();
   await expect(day(page, 29)).toHaveCount(0);
   await button(page, "‹").click();
   await button(page, "‹").click();
   await expect(page.getByText("December 2026", { exact: true })).toBeVisible();
   await button(page, "↩ Today").click();
-  await expect(page.getByText("January 11, 2027")).toBeVisible();
+  await expect(chosenDay(page).getByText("Monday, 11 January 2027")).toBeVisible();
   await expect(button(page, "↩ Today")).toHaveCount(0);
 });
 
@@ -105,20 +108,20 @@ async function comeBackAt(page, moment) {
 }
 
 for (const [change, before, after, month, selected] of [
-  ["day", "2027-01-11T22:00", "2027-01-12T07:00", "January 2027", "January 12, 2027"],
-  ["month", "2027-01-31T22:00", "2027-02-01T07:00", "February 2027", "February 1, 2027"],
-  ["year", "2026-12-31T22:00", "2027-01-01T07:00", "January 2027", "January 1, 2027"],
+  ["day", "2027-01-11T22:00", "2027-01-12T07:00", "January 2027", "Tuesday, 12 January 2027"],
+  ["month", "2027-01-31T22:00", "2027-02-01T07:00", "February 2027", "Monday, 1 February 2027"],
+  ["year", "2026-12-31T22:00", "2027-01-01T07:00", "January 2027", "Friday, 1 January 2027"],
 ]) {
-  test(`left open into a new ${change}, the new day is selected`, async ({ page, person }) => {
+  test(`left open into a new ${change}, the new day is selected`, async ({ page, person, isMobile }) => {
     await person.has(birthday("Amma", 12, 1), birthday("Appa", 1, 2), birthday("Mama", 1, 1));
     await page.clock.setFixedTime(`${before}:00+05:30`);
     await page.goto("/calendar");
     await expect(page.getByText(/ — in 1 day$/)).toBeVisible();
     await comeBackAt(page, `${after}:00+05:30`);
-    await expect(page.getByText(/ — today!$/)).toBeVisible();
     await expect(page.getByText(month, { exact: true })).toBeVisible();
-    await expect(page.getByText(selected)).toBeVisible();
+    await expect(chosenDay(page).getByText(selected)).toBeVisible();
     await expect(page.getByText(/'s birthday!$/)).toBeVisible();
+    await expect(page.getByText(/ — today!$/)).toHaveCount(isMobile ? 1 : 0);
     await expect(button(page, "↩ Today")).toHaveCount(0);
   });
 }
@@ -129,22 +132,22 @@ test("left open overnight, a date or month the user picked stays", async ({ page
   await day(page, 15).click();
   await comeBackAt(page, "2027-01-12T07:00:00+05:30");
   await expect(page.getByText("Amma — in 8 days")).toBeVisible();
-  await expect(page.getByText("January 15, 2027")).toBeVisible();
+  await expect(chosenDay(page).getByText("Friday, 15 January 2027")).toBeVisible();
 
   // The same day number, but in another month.
   await button(page, "↩ Today").click();
-  await expect(page.getByText("January 12, 2027")).toBeVisible();
+  await expect(chosenDay(page).getByText("Tuesday, 12 January 2027")).toBeVisible();
   await button(page, "›").click();
   await comeBackAt(page, "2027-01-13T07:00:00+05:30");
   await expect(page.getByText("Amma — in 7 days")).toBeVisible();
-  await expect(page.getByText("February 12, 2027")).toBeVisible();
+  await expect(chosenDay(page).getByText("Friday, 12 February 2027")).toBeVisible();
 
   // No day selected at all.
   await button(page, "↩ Today").click();
   await day(page, 13).click();
   await comeBackAt(page, "2027-01-14T07:00:00+05:30");
   await expect(page.getByText("Amma — in 6 days")).toBeVisible();
-  await expect(page.getByText(/^January \d+, 2027$/)).toHaveCount(0);
+  await expect(chosenDay(page).getByText(/^[A-Z][a-z]+, \d+ January 2027$/)).toHaveCount(0);
 });
 
 // Today is in the top row, so the month name has its own row to itself.

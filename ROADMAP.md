@@ -2,7 +2,7 @@
 
 நினைவூட்டல்கள் — a Tamil calendar and reminders PWA.
 
-Last updated: 27 December 2026
+Last updated: 28 December 2026
 
 ---
 
@@ -24,6 +24,7 @@ Last updated: 27 December 2026
 | v1.5.2  | **Calendar fixes.** The calendar names both Tamil months of each month, moves to the new day when left open overnight, and shows no age for a birth year such as "90" saved by an old version.                                                                                       |
 | v1.5.3  | **Privacy.** A privacy page in English and Tamil, and "Delete my account" in Settings. New versions reach users the next time they open a page, instead of up to an hour later.                                                                                                      |
 | v1.5.4  | **Better look.** One menu on every page, a laptop layout with names on the calendar's dates, a deeper blue, clearer text, bigger buttons, and dates that work with the keyboard. A loading screen instead of a blank page at the start. |
+| v1.5.5  | **Better calendar.** The whole month fits on a laptop, with Tamil dates on every date. The chosen day shows its Tamil date and star, and reminders can be added and edited from it. Swiping changes the month. |
 
 v1.4.0 was released 5 September 2026 and verified end to end on 6 September: the scheduled run fired unattended, wrote to the `mail` collection, and the email arrived.
 
@@ -31,11 +32,11 @@ v1.4.0 was released 5 September 2026 and verified end to end on 6 September: the
 
 ## What comes next
 
-1. **v1.5.4** — better look (this version)
-2. **v1.6.0** — saved wish
-3. **v1.6.1** — wish emails
-4. **v1.6.2** — tidy-up
-5. **v1.7** — theme switcher
+1. **v1.5.5** — better calendar (this version)
+2. **v1.5.6** — dark mode
+3. **v1.6.0** — saved wish
+4. **v1.6.1** — wish emails, with 10 future dates, and a replacement for the Trigger Email extension before 31 March 2027
+5. **v1.6.2** — tidy-up
 6. **v2.0** — Android and iPhone app
 
 ---
@@ -109,7 +110,19 @@ Closes gaps in what v1.4.0 shipped.
 
 ## v1.5.4 — better look
 
-One app with two layouts, chosen by the width of the window alone (`src/index.css`): one column below 900px, and the laptop layout from 900px. The menu, the page and the buttons are shared parts: `Layout.jsx`, `Page.jsx` and `Button.jsx` in `src/components`.
+One app with two layouts, chosen by the width of the window (`src/index.css`): one column below 900px, and the laptop layout from 900px. The menu, the page and the buttons are shared parts: `Layout.jsx`, `Page.jsx` and `Button.jsx` in `src/components`.
+
+---
+
+## v1.5.5 — better calendar
+
+The month fits on a laptop without scrolling, every date has its Tamil date, and reminders are added and edited from the chosen day. How it works is in the README, under "Phone and laptop layouts" and "Tamil dates".
+
+---
+
+## v1.5.6 — dark mode
+
+Details still to be decided.
 
 ---
 
@@ -123,6 +136,8 @@ Save a wish with a reminder, and send it with a **Send wish** button by WhatsApp
 
 Details still to be decided. Fix the "flying west" email bug at the same time (see Immediate items).
 
+**10 future dates.** Save 10 future dates with each reminder instead of 5.
+
 **Deadline:** Firebase Extensions shuts down on 31 March 2027, so replace the Trigger Email extension before then.
 
 ---
@@ -130,12 +145,6 @@ Details still to be decided. Fix the "flying west" email bug at the same time (s
 ## v1.6.2 — tidy-up
 
 Details still to be decided. See Technical debt below.
-
----
-
-## v1.7 — theme switcher
-
-Light / dark / system.
 
 ---
 

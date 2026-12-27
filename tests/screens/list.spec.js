@@ -66,7 +66,7 @@ test("tapping a reminder opens its date on the calendar", async ({ page, person 
   await openList(page);
   await page.getByText("Appa", { exact: true }).click();
   await expect(page.getByText("June 2027", { exact: true })).toBeVisible();
-  await expect(page.getByText("June 2, 2027")).toBeVisible();
+  await expect(page.getByText("Wednesday, 2 June 2027")).toBeVisible();
   await expect(page.getByText("Appa's birthday!")).toBeVisible();
 });
 
