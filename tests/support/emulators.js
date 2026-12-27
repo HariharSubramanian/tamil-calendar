@@ -43,14 +43,30 @@ function decodeFields(fields = {}) {
   );
 }
 
-export async function writeDocument(path, data) {
-  const fields = Object.fromEntries(
+const encodeFields = (data) =>
+  Object.fromEntries(
     Object.entries(data).map(([name, value]) => [name, encode(value)]),
   );
+
+export async function writeDocument(path, data) {
+  const fields = encodeFields(data);
   await call(`${FIRESTORE}/v1/${DOCUMENTS}/${path}`, {
     method: "PATCH",
     body: JSON.stringify({ fields }),
   });
+}
+
+// Many at once: a list of [path, data].
+export async function writeDocuments(list) {
+  const writes = list.map(([path, data]) => ({
+    update: { name: `${DOCUMENTS}/${path}`, fields: encodeFields(data) },
+  }));
+  for (let i = 0; i < writes.length; i += 500) {
+    await call(`${FIRESTORE}/v1/${DOCUMENTS}:commit`, {
+      method: "POST",
+      body: JSON.stringify({ writes: writes.slice(i, i + 500) }),
+    });
+  }
 }
 
 export async function readDocument(path) {
@@ -59,12 +75,37 @@ export async function readDocument(path) {
 }
 
 export async function readCollection(path) {
-  const found = await call(`${FIRESTORE}/v1/${DOCUMENTS}/${path}?pageSize=300`);
-  return (found?.documents ?? []).map((d) => ({
+  const documents = [];
+  let page = "";
+  do {
+    const found = await call(
+      `${FIRESTORE}/v1/${DOCUMENTS}/${path}?pageSize=300&pageToken=${page}`,
+    );
+    documents.push(...(found?.documents ?? []));
+    page = encodeURIComponent(found?.nextPageToken ?? "");
+  } while (page);
+  return documents.map((d) => ({
     id: d.name.split("/").at(-1),
     ...decodeFields(d.fields),
   }));
 }
+
+const ACCOUNTS = `${AUTH}/identitytoolkit.googleapis.com/v1/projects/${DEMO_PROJECT}/accounts`;
+
+export async function accountExists(uid) {
+  const found = await call(`${ACCOUNTS}:lookup`, {
+    method: "POST",
+    body: JSON.stringify({ localId: [uid] }),
+  });
+  return Boolean(found.users?.length);
+}
+
+// As if it had been deleted on another device.
+export const deleteAccountElsewhere = (uid) =>
+  call(`${ACCOUNTS}:delete`, {
+    method: "POST",
+    body: JSON.stringify({ localId: uid }),
+  });
 
 export async function clearEverything() {
   await Promise.all([

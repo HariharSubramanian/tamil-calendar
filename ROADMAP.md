@@ -22,8 +22,21 @@ Last updated: 27 December 2026
 | v1.5.0  | **Email switch for each reminder.** Each reminder has its own "Email me on the day" switch, on by default. The daily email leaves out the ones that are off, the list marks them, and Settings lists them.                                                                           |
 | v1.5.1  | **Tests for the whole app.** Date rules, saving and loading, database rules, the real daily email function and every screen are tested on every pull request, using Firebase emulators. No change to the app itself.                                                                 |
 | v1.5.2  | **Calendar fixes.** The calendar names both Tamil months of each month, moves to the new day when left open overnight, and shows no age for a birth year such as "90" saved by an old version.                                                                                       |
+| v1.5.3  | **Privacy.** A privacy page in English and Tamil, and "Delete my account" in Settings. New versions reach users the next time they open a page, instead of up to an hour later.                                                                                                      |
 
 v1.4.0 was released 5 September 2026 and verified end to end on 6 September: the scheduled run fired unattended, wrote to the `mail` collection, and the email arrived.
+
+---
+
+## What comes next
+
+1. **v1.5.3** — privacy page and "Delete my account" (this version)
+2. **v1.5.4** — better look
+3. **v1.6.0** — saved wish
+4. **v1.6.1** — wish emails
+5. **v1.6.2** — tidy-up
+6. **v1.7** — theme switcher
+7. **v2.0** — Android and iPhone app
 
 ---
 
@@ -37,7 +50,14 @@ v1.4.0 was released 5 September 2026 and verified end to end on 6 September: the
 
 Small, mostly non-feature work that should clear before the next release.
 
-**CI deploy for Cloud Functions and Firestore rules — the next major step.** GitHub Actions currently deploys Hosting only. Functions and Firestore rules are deployed by hand, and `firebase deploy` reads the `functions/` folder on disk rather than the repo, which is how two orphaned functions came to exist (`runDigestNow`, a temporary HTTP trigger, deleted 6 September 2026; `dailyReminderEmails`, now paused — see Optional / whenever). The goal is that **no part of the app requires a manual deploy** — merging to `main` ships Hosting, Functions and Firestore rules.
+~~**Before v1.5.3 is merged: switch on the one-month limit for email copies.**~~ Done on 27 December 2026. The privacy page depends on these settings, so change its text if they change:
+
+- Firestore: TTL policy on `mail`, field `delivery.startTime`, offset 30 days.
+- Brevo: logs kept for 1 month, previews never stored.
+- Point-in-time recovery: 7 days.
+- Backups: daily (kept 7 days) and Sunday (kept 14 days).
+
+**CI deploy for Cloud Functions and Firestore rules.** Not scheduled yet. GitHub Actions currently deploys Hosting only. Functions and Firestore rules are deployed by hand, and `firebase deploy` reads the `functions/` folder on disk rather than the repo, which is how two orphaned functions came to exist (`runDigestNow`, a temporary HTTP trigger, deleted 6 September 2026; `dailyReminderEmails`, now paused — see Optional / whenever). The goal is that **no part of the app requires a manual deploy** — merging to `main` ships Hosting, Functions and Firestore rules.
 
 Setup (all one-time):
 
@@ -48,11 +68,11 @@ Setup (all one-time):
 
 The Node 20 → 22 bump and the v1.4.1 digest change have both shipped manually, so the first automated run will happen against a codebase already known to deploy cleanly. See `functions/README.md`.
 
-**Known bug: flying west.** Left for v1.6, because it means changing and deploying the daily email function. Only the latest day's emails are remembered, so after flying west, a day that comes round again is emailed twice. Rare. It has a test marked as a known bug (`todo`) in `tests/integration/dailyEmail.test.js`; remove the mark when fixing it.
+**Known bug: flying west.** Left for v1.6.1, together with the wish emails, because it means changing and deploying the daily email function. Only the latest day's emails are remembered, so after flying west, a day that comes round again is emailed twice. Rare. It has a test marked as a known bug (`todo`) in `tests/integration/dailyEmail.test.js`; remove the mark when fixing it.
 
 **User profile backfill** — any user without `notifyByEmail` set needs to open the app once for their profile document to be written.
 
-**Test data cleanup** — leftover test reminders ("Digest test", "Dummy Test", "sample test") in the reminders subcollections. A dead v1.0-era `birthdays` subcollection also remains in Firestore.
+**Test data cleanup** — leftover test reminders ("Digest test", "Dummy Test", "sample test") in the reminders subcollections. A dead v1.0-era `birthdays` subcollection also remains in Firestore; "Delete my account" removes it for users who delete theirs.
 
 ---
 
@@ -73,7 +93,7 @@ Still to do before public sign-up:
 
 - **Security limits.** Review and set suitable limits.
 - **Accessibility.** Review the app and fix what is found.
-- **Privacy.** Review how personal data is handled and explained to users.
+- ~~**Privacy.** Review how personal data is handled and explained to users.~~ Done in v1.5.3: a privacy page and "Delete my account".
 
 ---
 
@@ -87,9 +107,29 @@ Closes gaps in what v1.4.0 shipped.
 
 ---
 
-## v1.6 — saved wish with a Send wish button
+## v1.5.4 — better look
+
+Details still to be decided.
+
+---
+
+## v1.6.0 — saved wish
 
 Save a wish with a reminder, and send it with a **Send wish** button by WhatsApp or SMS. Details still to be decided.
+
+---
+
+## v1.6.1 — wish emails
+
+Details still to be decided. Fix the "flying west" email bug at the same time (see Immediate items).
+
+**Deadline:** Firebase Extensions shuts down on 31 March 2027, so replace the Trigger Email extension before then.
+
+---
+
+## v1.6.2 — tidy-up
+
+Details still to be decided. See Technical debt below.
 
 ---
 
@@ -148,7 +188,7 @@ Design caution recorded at the time: any recolor must keep functional elements v
 
 From the HAR performance analysis of 5 September 2026. The app is healthy; perceived slowness on one machine was the laptop plus DevTools, not the code. These are real findings regardless:
 
-**Cache headers, partly fixed.** `assets/**` now serves `public, max-age=31536000, immutable` (PR #4). But the companion `/index.html` no-cache rule **does not match**, because the rewrite serves `index.html` at `/calendar`, `/settings` and so on. HTML is still on `max-age=3600`, so a new deploy can take up to an hour to reach users.
+**Cache headers.** Fixed. `/assets/**` is kept for a year (PR #4), and since v1.5.3 everything else is `no-cache`, so a new version arrives the next time a page is opened.
 
 **No code splitting.** A single 829 KB bundle (224 KB brotli). Every route waits for the whole thing, including `panchangam-js`.
 

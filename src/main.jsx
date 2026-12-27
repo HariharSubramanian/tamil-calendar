@@ -7,6 +7,7 @@ import CalendarPage from "./pages/CalendarPage";
 import AddReminder from "./pages/AddReminder";
 import RemindersList from "./pages/RemindersList";
 import Settings from "./pages/Settings";
+import Privacy from "./pages/Privacy";
 import "./index.css";
 
 function PrivateRoute({ children }) {
@@ -54,6 +55,7 @@ function AppRoutes() {
           </PrivateRoute>
         }
       />
+      <Route path="/privacy" element={<Privacy />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );

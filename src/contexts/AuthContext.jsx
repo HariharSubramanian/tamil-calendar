@@ -7,6 +7,7 @@ const AuthContext = createContext(null);
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [accountDeleted, setAccountDeleted] = useState(false);
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, (u) => {
       setUser(u);
@@ -16,6 +17,7 @@ export function AuthProvider({ children }) {
       // Deliberately NOT awaited — the app must render immediately on sign-in,
       // and a slow or failed Firestore write should never block the UI.
       if (u) {
+        setAccountDeleted(false);
         upsertUserProfile(u).catch((err) =>
           console.error("upsertUserProfile failed:", err),
         );
@@ -24,7 +26,14 @@ export function AuthProvider({ children }) {
     return () => unsub();
   }, []);
   return (
-    <AuthContext.Provider value={{ user, loading }}>
+    <AuthContext.Provider
+      value={{
+        user,
+        loading,
+        accountDeleted, // the sign-in page says so, until somebody signs in
+        showAccountDeleted: () => setAccountDeleted(true),
+      }}
+    >
       {!loading && children}
     </AuthContext.Provider>
   );

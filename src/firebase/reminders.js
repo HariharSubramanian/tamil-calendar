@@ -13,6 +13,7 @@
 // and could still send the change later, after the user had tried again.
 // ===========================================================================
 
+import { reload } from "firebase/auth";
 import {
   collection,
   getDoc,
@@ -23,7 +24,8 @@ import {
   query,
   orderBy,
 } from "firebase/firestore";
-import { db } from "./config";
+import { whileAccountStays } from "./accountLock";
+import { auth, db } from "./config";
 
 // A place for one new reminder. Nothing is saved until addReminder is called.
 export function newReminderRef(uid) {
@@ -32,9 +34,23 @@ export function newReminderRef(uid) {
 
 // Add a new reminder at `ref`. Trying again must use the same `ref`: if the first
 // try did reach the server, it is replaced instead of being added twice.
+//
+// With no profile, the account may have been deleted on another device. reload()
+// then fails, so nothing is saved for an account that is gone. It is outside the
+// transaction because Firestore breaks on a sign-in error inside one.
 export async function addReminder(ref, data) {
-  return runTransaction(db, async (transaction) => {
-    transaction.set(ref, { ...data, createdAt: serverTimestamp() });
+  const profileRef = ref.parent.parent;
+  const save = (needsProfile) =>
+    runTransaction(db, async (transaction) => {
+      const profile = await transaction.get(profileRef);
+      if (needsProfile && !profile.exists()) return false;
+      transaction.set(ref, { ...data, createdAt: serverTimestamp() });
+      return true;
+    });
+  await whileAccountStays(profileRef.id, async () => {
+    if (await save(true)) return;
+    await reload(auth.currentUser);
+    await save(false);
   });
 }
 
