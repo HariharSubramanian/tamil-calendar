@@ -56,7 +56,9 @@ back on later the same day, the next hourly run emails it. If every reminder due
 today is off, no email is sent and nothing is written.
 
 The filter has no Firebase code, so `npm test` in the main folder checks it
-(`tests/emailFilter.test.js`).
+(`tests/emailFilter.test.js`). `npm run test:integration` runs the whole function
+against local emulators, at chosen times and in different time zones
+(`tests/integration/dailyEmail.test.js`). It sends no email.
 
 ### Why a per-user loop instead of a collection-group query
 

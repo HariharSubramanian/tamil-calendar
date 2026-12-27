@@ -1,18 +1,40 @@
 name: Checks
-# Runs the tests and a build on every pull request. Nothing is deployed, and no
-# secrets are used, so the build has no Firebase settings and can't be published.
+# Runs every test and a build on each pull request. Nothing is deployed, and no
+# secrets are used: the tests use Firebase emulators on the GitHub computer, and
+# the build has no Firebase settings, so it can't be published.
 on: pull_request
 permissions:
   contents: read
 jobs:
   test-and-build:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
           cache: "npm"
+          cache-dependency-path: |
+            package-lock.json
+            functions/package-lock.json
+      # The Firestore emulator is a Java program.
+      - uses: actions/setup-java@v5
+        with:
+          distribution: "temurin"
+          java-version: "25"
       - run: npm ci
-      - run: npm test
+      - run: npm ci --prefix functions
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:all
       - run: npm run build
+      - name: Save screenshots of failed screen tests
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: failed-screen-tests
+          path: |
+            test-results
+            playwright-report
+          if-no-files-found: ignore
+          retention-days: 7
