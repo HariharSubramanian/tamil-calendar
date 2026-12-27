@@ -9,11 +9,25 @@
 
 const GIVE_UP_AFTER_MS = 20000;
 
-function withLock(uid, mode, work) {
+// The limit is only for waiting, not for the work. AbortSignal.timeout() would be
+// shorter, but iOS 15 and Chrome before 103 have locks without having that.
+async function withLock(uid, mode, work) {
   const locks = globalThis.navigator?.locks;
   if (!locks) return work();
-  const signal = AbortSignal.timeout(GIVE_UP_AFTER_MS); // only while waiting
-  return locks.request(`ninaivootal-account-${uid}`, { mode, signal }, work);
+  const waiting = new AbortController();
+  const timer = setTimeout(() => waiting.abort(), GIVE_UP_AFTER_MS);
+  try {
+    return await locks.request(
+      `ninaivootal-account-${uid}`,
+      { mode, signal: waiting.signal },
+      () => {
+        clearTimeout(timer);
+        return work();
+      },
+    );
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 export const whileDeletingAccount = (uid, work) =>
