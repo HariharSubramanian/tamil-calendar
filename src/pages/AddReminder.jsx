@@ -21,8 +21,8 @@ import { buildOccurrences } from "../utils/buildOccurrences";
 import {
   DEFAULT_STAR_REPEAT,
   daysInMonth,
-  isFutureBirthYear,
   isValidDayMonth,
+  yearProblem,
 } from "../utils/reminderDates";
 import SignOutButton from "../components/SignOutButton";
 import LoadError from "../components/LoadError";
@@ -61,8 +61,6 @@ const MONTHS_EN = [
   "December",
 ];
 
-const FIRST_YEAR = 1000; // rejects "90" typed for 1990
-
 // The message used when the user leaves Alert Message blank.
 function automaticMessage({ type, occasion, label }) {
   if (type === "tamil") return `${label}'s star birthday!`;
@@ -78,17 +76,7 @@ function dateProblem({ day, month, year, occasion }) {
     // 2000 was a leap year, so February counts as 29 here.
     return `${MONTHS_EN[month - 1]} has only ${daysInMonth(2000, month)} days.`;
   }
-  if (year == null) return "";
-  if (!Number.isInteger(year) || year < FIRST_YEAR) {
-    return "Please enter the year with 4 digits, e.g. 1990.";
-  }
-  if (isFutureBirthYear({ occasion, year })) {
-    return "The birth year can’t be in the future.";
-  }
-  if (day > daysInMonth(year, month)) {
-    return `There is no 29 February in ${year}. Please check the date.`;
-  }
-  return "";
+  return year == null ? "" : yearProblem({ day, month, year, occasion });
 }
 
 export default function AddReminder() {

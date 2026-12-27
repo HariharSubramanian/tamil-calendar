@@ -148,6 +148,24 @@ describe("English dates", () => {
     assert.equal(yearsAt(birthday(15, 1), 2027), null);
   });
 
+  test("no age comes from a year the form would refuse", () => {
+    const today = new Date(2027, 0, 11);
+    const wedding = (year) => ({ ...birthday(15, 1, year), occasion: "anniversary" });
+    const age = (reminder, year = 2027) => yearsAt(reminder, year, today);
+    assert.equal(age(birthday(15, 1, 90)), null);
+    assert.equal(age(wedding(90)), null);
+    assert.equal(age(birthday(15, 1, 999)), null);
+    assert.equal(age(birthday(15, 1, 1990.5)), null);
+    assert.equal(age(birthday(29, 2, 1990), 2028), null); // no such day in 1990
+    assert.equal(age(birthday(15, 1, 2030), 2040), null); // not born yet
+    // Years the form accepts still count.
+    assert.equal(age(birthday(15, 1, 1000)), 1027);
+    assert.equal(age(birthday(15, 1, 1990)), 37);
+    assert.equal(age(wedding(2010)), 17);
+    assert.equal(age(wedding(2030), 2040), 10); // a planned wedding
+    assert.equal(age(birthday(29, 2, 1992), 2028), 36);
+  });
+
   test("a future year is refused for a birthday but not an anniversary", () => {
     const today = new Date(2026, 11, 26);
     const isFuture = (occasion, year) =>

@@ -23,6 +23,7 @@ export const DEFAULT_STAR_REPEAT = "second";
 // Leap years can be up to 8 years apart (2096 -> 2104).
 const MAX_YEARS_AHEAD = 8;
 const ONE_DAY_MS = 86400000;
+const FIRST_YEAR = 1000; // rejects "90" typed for 1990
 
 // ---------------------------------------------------------------------------
 // Date helpers — all in the device's own calendar
@@ -139,10 +140,27 @@ export function isFutureBirthYear({ occasion, year }, today = new Date()) {
   return occasion !== "anniversary" && year > today.getFullYear();
 }
 
-// Age, or years married, on a date in `year`. Null when no year was given or
-// there is nothing sensible to show (the birth year itself, or before it).
-export function yearsAt(reminder, year) {
+// What is wrong with a reminder's year, or "" if nothing is. The form shows this
+// message, and yearsAt() shows no age for a year with a problem: versions before
+// v1.4.2 saved some.
+export function yearProblem({ day, month, year, occasion }, today = new Date()) {
+  if (!Number.isInteger(year) || year < FIRST_YEAR) {
+    return "Please enter the year with 4 digits, e.g. 1990.";
+  }
+  if (isFutureBirthYear({ occasion, year }, today)) {
+    return "The birth year can’t be in the future.";
+  }
+  if (day > daysInMonth(year, month)) {
+    return `There is no 29 February in ${year}. Please check the date.`;
+  }
+  return "";
+}
+
+// Age, or years married, on a date in `year`. Null when there is nothing
+// sensible to show: no year, one the form would refuse, or none completed yet.
+export function yearsAt(reminder, year, today = new Date()) {
   if (reminder.type !== "dob" || !reminder.year) return null;
+  if (yearProblem(reminder, today)) return null;
   const years = year - reminder.year;
   return years > 0 ? years : null;
 }

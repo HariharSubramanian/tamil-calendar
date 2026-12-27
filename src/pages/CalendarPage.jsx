@@ -3,7 +3,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
-import { getTamilMonthName } from "../utils/tamilDate";
+import { getTamilMonthNames } from "../utils/tamilDate";
 import { listReminders } from "../firebase/reminders";
 import { refreshOccurrences } from "../firebase/refreshOccurrences";
 import { useToday } from "../hooks/useToday";
@@ -38,6 +38,7 @@ export default function CalendarPage() {
   const [sel, setSel] = useState(
     focusDate ? focusDate.getDate() : today.getDate(),
   );
+  const [shownToday, setShownToday] = useState(today);
   const [reminders, setReminders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -68,7 +69,7 @@ export default function CalendarPage() {
   const first = new Date(y, m, 1).getDay();
   const days = daysInMonth(y, m + 1);
   const label = view.toLocaleString("default", { month: "long" });
-  const taMonth = getTamilMonthName(new Date(y, m, 15));
+  const taMonths = getTamilMonthNames(y, m);
 
   const rmap = useMemo(
     () => remindersForMonth(reminders, y, m),
@@ -94,6 +95,17 @@ export default function CalendarPage() {
   function goToday() {
     setView(new Date(today.getFullYear(), today.getMonth(), 1));
     setSel(today.getDate());
+  }
+
+  // The day has changed while the calendar was open. Move to the new day, unless
+  // the user had picked another date or month.
+  if (shownToday !== today) {
+    setShownToday(today);
+    const todayWasSelected =
+      y === shownToday.getFullYear() &&
+      m === shownToday.getMonth() &&
+      sel === shownToday.getDate();
+    if (todayWasSelected) goToday();
   }
 
   // Moving from a 31-day month to a shorter one keeps the selected day real.
@@ -191,13 +203,13 @@ export default function CalendarPage() {
         </div>
       )}
 
-      {/* Month navigation (Today button absolutely positioned) */}
+      {/* Month navigation. The outer columns are equal, so the month stays in the
+          middle, and gives way to the Today button on a small phone. */}
       <div
         style={{
-          display: "flex",
-          justifyContent: "space-between",
+          display: "grid",
+          gridTemplateColumns: "1fr auto 1fr",
           alignItems: "center",
-          position: "relative",
         }}
       >
         <button
@@ -208,54 +220,60 @@ export default function CalendarPage() {
             fontSize: "20px",
             cursor: "pointer",
             padding: "4px 10px",
+            justifySelf: "start",
           }}
         >
           ‹
         </button>
-        <div style={{ textAlign: "center" }}>
-          <div style={{ fontWeight: 500, fontSize: "17px" }}>
-            {label} {y}
-          </div>
-          <div style={{ fontSize: "13px", color: "#888" }}>{taMonth} மாதம்</div>
+        <div style={{ fontWeight: 500, fontSize: "17px", textAlign: "center" }}>
+          {label} {y}
         </div>
-        <button
-          onClick={() => changeMonth(1)}
+        <div
           style={{
-            border: "none",
-            background: "none",
-            fontSize: "20px",
-            cursor: "pointer",
-            padding: "4px 10px",
+            display: "flex",
+            justifyContent: "flex-end",
+            alignItems: "center",
           }}
         >
-          ›
-        </button>
-
-        {showToday && (
+          {showToday && (
+            <button
+              onClick={goToday}
+              style={{
+                marginLeft: "8px",
+                whiteSpace: "nowrap",
+                fontSize: "11px",
+                background: COLORS.primary,
+                color: "#fff",
+                border: "none",
+                borderRadius: "20px",
+                padding: "4px 12px",
+                cursor: "pointer",
+                fontWeight: 600,
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "4px",
+                boxShadow: "0 1px 3px rgba(27,79,107,0.25)",
+              }}
+            >
+              ↩ Today
+            </button>
+          )}
           <button
-            onClick={goToday}
+            onClick={() => changeMonth(1)}
             style={{
-              position: "absolute",
-              right: "44px",
-              top: "50%",
-              transform: "translateY(-50%)",
-              fontSize: "11px",
-              background: COLORS.primary,
-              color: "#fff",
               border: "none",
-              borderRadius: "20px",
-              padding: "4px 12px",
+              background: "none",
+              fontSize: "20px",
               cursor: "pointer",
-              fontWeight: 600,
-              display: "inline-flex",
-              alignItems: "center",
-              gap: "4px",
-              boxShadow: "0 1px 3px rgba(27,79,107,0.25)",
+              padding: "4px 10px",
             }}
           >
-            ↩ Today
+            ›
           </button>
-        )}
+        </div>
+      </div>
+      <div style={{ fontSize: "13px", color: "#888", textAlign: "center" }}>
+        {taMonths} மாதம்
       </div>
 
       {/* Grid */}

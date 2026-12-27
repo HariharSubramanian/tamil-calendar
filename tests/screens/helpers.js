@@ -122,17 +122,6 @@ export async function openList(page) {
   await expect(page.getByRole("heading", { name: "All Reminders" })).toBeVisible();
 }
 
-// For a bug that is reported but not fixed. Every other step of the test must
-// pass; only this check must fail. Once the bug is fixed, the test fails and says
-// so: then call the check directly instead.
-export async function knownBug(check) {
-  const stillThere = await check().then(
-    () => false,
-    () => true,
-  );
-  expect(stillThere, "This known bug is fixed. Remove knownBug().").toBe(true);
-}
-
 // Nothing may stick out sideways, on a phone or a computer.
 export async function expectToFit(page) {
   const extra = await page.evaluate(

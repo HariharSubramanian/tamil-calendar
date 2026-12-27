@@ -192,7 +192,7 @@ describe("no duplicates", () => {
   });
 });
 
-// KNOWN BUG, reported in v1.5.1 and not fixed there. Only the latest day's emails
+// KNOWN BUG, reported in v1.5.1 and planned for v1.6. Only the latest day's emails
 // are remembered, so a day that comes round again after flying west is resent.
 test(
   "flying west doesn't send an earlier day's email again",

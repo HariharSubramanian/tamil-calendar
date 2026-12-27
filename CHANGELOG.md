@@ -2,6 +2,23 @@
 
 All notable changes to this project are documented here.
 
+## [1.5.2] — 2026-12-27
+
+### Fixed
+
+- The calendar now names both Tamil months of the month on screen, such as "கார்த்திகை – மார்கழி மாதம்" for December. Before, June and July both said ஆனி, and மார்கழி was never shown
+- A calendar left open overnight now moves to the new day, unless you had picked another date or month
+- A birthday or anniversary saved by an old version with a year such as "90" no longer shows an age such as "turning 1937". The saved reminder is not changed
+- On a small phone, the "Today" button no longer covers the name of the month
+
+### Changed
+
+- The GitHub workflows use newer versions of their checkout and Node.js steps
+
+### Known problems
+
+- After flying west, a day that comes round again can be emailed twice. Planned for v1.6
+
 ## [1.5.1] — 2026-12-27
 
 No change to the app or the daily email.

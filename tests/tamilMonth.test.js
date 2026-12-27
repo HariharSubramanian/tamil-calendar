@@ -2,7 +2,11 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { TAMIL_MONTHS } from "../src/data/tamilMonths.js";
-import { getTamilMonth, getTamilMonthName } from "../src/utils/tamilDate.js";
+import {
+  getTamilMonth,
+  getTamilMonthName,
+  getTamilMonthNames,
+} from "../src/utils/tamilDate.js";
 
 // Thai is number 0 in tamilDate.js; Chithirai is first in tamilMonths.js.
 const THAI = TAMIL_MONTHS.findIndex((m) => m.tamil === "Thai");
@@ -57,17 +61,31 @@ describe("Tamil month name of a date", () => {
     );
   });
 
-  // KNOWN BUG, reported in v1.5.1 and not fixed there. The calendar takes the
-  // name from the 15th, so June and July both say ஆனி and மார்கழி is never shown.
-  test(
-    "the 12 calendar headings of a year name all 12 Tamil months",
-    { todo: "known bug: ஆனி is shown twice and மார்கழி never" },
-    () => {
-      const headings = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((m) => name(m, 15));
-      assert.deepEqual(
-        new Set(headings),
-        new Set(TAMIL_MONTHS.map((m) => m.script)),
-      );
-    },
-  );
+  test("each English month is headed by its two Tamil months", () => {
+    const headings = Array.from({ length: 12 }, (_, m) => getTamilMonthNames(2027, m));
+    assert.deepEqual(headings, [
+      "மார்கழி – தை",
+      "தை – மாசி",
+      "மாசி – பங்குனி",
+      "பங்குனி – சித்திரை",
+      "சித்திரை – வைகாசி",
+      "வைகாசி – ஆனி",
+      "ஆனி – ஆடி",
+      "ஆடி – ஆவணி",
+      "ஆவணி – புரட்டாசி",
+      "புரட்டாசி – ஐப்பசி",
+      "ஐப்பசி – கார்த்திகை",
+      "கார்த்திகை – மார்கழி",
+    ]);
+    // The same in a leap year.
+    assert.equal(getTamilMonthNames(2028, 1), "தை – மாசி");
+  });
+
+  test("the 12 calendar headings of a year name all 12 Tamil months", () => {
+    const headings = Array.from({ length: 12 }, (_, m) => getTamilMonthNames(2027, m));
+    assert.deepEqual(
+      new Set(headings.flatMap((heading) => heading.split(" – "))),
+      new Set(TAMIL_MONTHS.map((m) => m.script)),
+    );
+  });
 });

@@ -42,3 +42,11 @@ export function getTamilMonth(date) {
 export function getTamilMonthName(date) {
   return NAMES_TA[getTamilMonth(date)];
 }
+
+// The two Tamil months in an English month, e.g. "கார்த்திகை – மார்கழி" for
+// December. A Tamil month always changes in the middle of an English one.
+export function getTamilMonthNames(year, monthIndex) {
+  const first = getTamilMonthName(new Date(year, monthIndex, 1));
+  const last = getTamilMonthName(new Date(year, monthIndex + 1, 0));
+  return `${first} – ${last}`;
+}
