@@ -2,6 +2,29 @@
 
 All notable changes to this project are documented here.
 
+## [1.5.1] — 2026-12-27
+
+No change to the app or the daily email.
+
+### Added
+
+- Automatic tests for the whole app: more date rules, saving and loading, the database rules, the real daily email function, and every screen at phone and computer sizes, with and without a connection
+- Commands for them: `npm run test:integration`, `npm run test:screens` and `npm run test:all`. They use Firebase emulators on your own computer, never live data
+- A check that the live website contains no test code
+
+### Changed
+
+- Every pull request now runs all of the tests, and keeps screenshots when a screen test fails
+
+### Known problems
+
+Found by the tests, and not fixed yet
+
+- The calendar says ஆனி for both June and July, and never says மார்கழி
+- A calendar left open overnight still has yesterday selected
+- A birth year saved as "90" by an old version shows an age such as "turning 1937"
+- After flying west, a day that comes round again can be emailed twice
+
 ## [1.5.0] — 2026-12-27
 
 ### Added

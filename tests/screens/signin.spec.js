@@ -1,0 +1,76 @@
+import {
+  birthday,
+  button,
+  card,
+  expect,
+  expectToFit,
+  openList,
+  signIn,
+  test,
+} from "./helpers.js";
+
+test("the sign-in page explains the app in both languages", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "நினைவூட்டல்கள்" })).toBeVisible();
+  await expect(page.getByText("Tamil star (Nakshatram) birthdays")).toBeVisible();
+  await expect(page.getByText("நட்சத்திர பிறந்தநாள் நினைவூட்டல்", { exact: true })).toBeVisible();
+  await expect(button(page, "Sign in with Google")).toBeEnabled();
+  await expectToFit(page);
+});
+
+test("every page needs sign-in", async ({ page }) => {
+  for (const path of ["/calendar", "/reminders/list", "/reminders/add", "/settings", "/nothing"]) {
+    await page.goto(path);
+    await expect(button(page, "Sign in with Google")).toBeVisible();
+    await expect(page).toHaveURL("/");
+  }
+});
+
+test("a failed sign-in shows a message", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(() => (window.open = () => null)); // the window is blocked
+  await page.context().route("https://apis.google.com/**", (route) => route.abort());
+  await button(page, "Sign in with Google").click();
+  await expect(page.getByText(/^Sign-in failed:/)).toBeVisible();
+});
+
+test("signing in opens the calendar and creates the profile", async ({ page, person }) => {
+  await expect(page).toHaveURL("/calendar");
+  await expect(page.getByText(person.email)).toBeVisible();
+  expect(await person.profile()).toMatchObject({
+    email: person.email,
+    displayName: "Meena",
+    notifyByEmail: true,
+    // Browsers use either name for Indian time.
+    timezone: expect.stringMatching(/^Asia\/(Kolkata|Calcutta)$/),
+  });
+});
+
+test("the user stays signed in after a reload", async ({ page, person }) => {
+  await page.reload();
+  await expect(page.getByText(person.email)).toBeVisible();
+});
+
+for (const path of ["/calendar", "/reminders/list", "/reminders/add", "/settings"]) {
+  test(`signing out works from ${path}`, async ({ page, person }) => {
+    expect(person.uid).toBeTruthy();
+    await page.goto(path);
+    await button(page, "Sign out").click();
+    await expect(button(page, "Sign in with Google")).toBeVisible();
+    await page.goto("/reminders/list");
+    await expect(page).toHaveURL("/");
+  });
+}
+
+test("the next person to sign in doesn't see the last one's reminders", async ({ page, person }) => {
+  await person.has(birthday("Private", 15, 1));
+  await openList(page);
+  await expect(card(page, "Private")).toBeVisible();
+  await button(page, "Sign out").click();
+  await expect(button(page, "Sign in with Google")).toBeVisible();
+  const next = await signIn(page, `next-${person.uid}`);
+  await expect(page.getByText(next.email)).toBeVisible();
+  await expect(page.getByText("Private")).toHaveCount(0);
+  await openList(page);
+  await expect(page.getByText(/^No reminders yet/)).toBeVisible();
+});

@@ -51,8 +51,7 @@ falls that day. Built for personal and family use.
 | Email      | Firebase **Trigger Email** extension over Brevo SMTP                                         |
 | Lint       | ESLint 10 (flat config); `dist/` and `functions/` are ignored                                |
 
-Tests for the date rules and the daily email's reminder filter run with `npm test`,
-using Node's built-in runner.
+See [Tests](#tests) for how the app is tested.
 
 ---
 
@@ -91,7 +90,7 @@ npm run dev       # Vite dev server
 npm run build     # production build into dist/
 npm run preview   # serve the built dist/ locally
 npm run lint      # ESLint over the app (not functions/)
-npm test          # date-rule and email-filter tests (Node's built-in test runner)
+npm test          # quick tests, a few seconds; see Tests for the others
 ```
 
 If a newly added import doesn't take effect, clear Vite's cache and hard-reload —
@@ -102,6 +101,37 @@ Remove-Item -Recurse -Force node_modules\.vite
 npm run dev
 # then Ctrl+Shift+R in the browser
 ```
+
+---
+
+## Tests
+
+| Command                    | What it tests                                                                              |
+| -------------------------- | ------------------------------------------------------------------------------------------ |
+| `npm test`                 | date and email rules; quick, needs nothing else                                            |
+| `npm run test:integration` | saving and loading, `firestore.rules`, the real daily email function, the live build       |
+| `npm run test:screens`     | every screen in Chromium, at phone and computer sizes, offline and online (Playwright)     |
+| `npm run test:all`         | everything above                                                                           |
+
+The last three start the Firebase emulators by themselves. They need Node 22.15
+or newer, Java 21 or newer, and this once:
+
+```bash
+npm ci --prefix functions
+npx playwright install chromium
+```
+
+**They can't touch live data.** They use a made-up project, `demo-ninaivootal`, and stop
+if the project or the emulator addresses are anything else (`tests/support/onlyEmulators.js`).
+The screen tests also block the internet. Only `src/firebase/config.js` is swapped for a
+test version, and only in the test build; `tests/integration/liveBuild.test.js` checks that
+the live build contains none of it.
+
+A failed screen test leaves a screenshot in `test-results/`. On GitHub it is saved with the
+check as `failed-screen-tests`.
+
+**Known bugs** have tests too, marked `todo` or `knownBug`, so they don't block a pull
+request. They are listed in [ROADMAP.md](ROADMAP.md). When you fix one, remove the mark.
 
 ---
 
@@ -187,7 +217,7 @@ There is **no `active` field** anywhere in the model.
 | **Cloud Functions**           | Deployed **by hand**: `firebase deploy --only functions` (or `npm run deploy` in `functions/`). Not run by CI.                                                           |
 | **Firestore rules / indexes** | Deployed manually with `firebase deploy` when changed. `firestore.indexes.json` is intentionally empty.                                                                  |
 
-Every pull request runs `npm test` and a build (`.github/workflows/checks.yml`).
+Every pull request runs all the tests and a build (`.github/workflows/checks.yml`).
 The Hosting deploy uses a fixed Firebase CLI version, set in `deploy.yml`.
 
 `firebase deploy` reads the working directory on disk, not git — so uncommitted
