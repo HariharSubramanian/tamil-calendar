@@ -1,0 +1,18 @@
+name: Checks
+# Runs the tests and a build on every pull request. Nothing is deployed, and no
+# secrets are used, so the build has no Firebase settings and can't be published.
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+      - run: npm ci
+      - run: npm test
+      - run: npm run build

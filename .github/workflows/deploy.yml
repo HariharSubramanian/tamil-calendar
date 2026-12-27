@@ -26,3 +26,6 @@ jobs:
           firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           channelId: live
           projectId: tamil-calendar-b4044
+          # Fixed, because a new major version can stop deployments working.
+          # Update it on purpose, and check the Node version it needs.
+          firebaseToolsVersion: "16.0.1"
