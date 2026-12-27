@@ -2,6 +2,16 @@
 
 All notable changes to this project are documented here.
 
+## [Unversioned] — 2026-12-27
+
+### Added
+
+- Every pull request now runs the tests and a build automatically
+
+### Changed
+
+- The website is deployed with a fixed version of the Firebase CLI, so a new release of it can't stop a deployment
+
 ## [1.4.2] — 2026-12-27
 
 ### After updating

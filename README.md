@@ -178,6 +178,9 @@ There is **no `active` field** anywhere in the model.
 | **Cloud Functions**           | Deployed **by hand**: `firebase deploy --only functions` (or `npm run deploy` in `functions/`). Not run by CI.                                                           |
 | **Firestore rules / indexes** | Deployed manually with `firebase deploy` when changed. `firestore.indexes.json` is intentionally empty.                                                                  |
 
+Every pull request runs `npm test` and a build (`.github/workflows/checks.yml`).
+The Hosting deploy uses a fixed Firebase CLI version, set in `deploy.yml`.
+
 `firebase deploy` reads the working directory on disk, not git — so uncommitted
 function code can go live. This has produced orphaned functions with no source in
 the repo; the history and a planned CI fix are documented in

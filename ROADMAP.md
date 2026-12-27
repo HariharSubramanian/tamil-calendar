@@ -25,6 +25,7 @@ v1.4.0 was released 5 September 2026 and verified end to end on 6 September: the
 ## Done since v1.4.1
 
 - **Node 20 → 22 runtime bump.** `functions/package.json` `engines.node` now pins `"22"`. Merged as squash commit `c644797` (PR #10, 8 September 2026) and deployed manually with `firebase deploy --only functions:dailyDigest`. `dailyDigest` is confirmed 2nd gen. This clears the 30 October 2026 Node 20 decommission deadline.
+- **Safer releases.** Every pull request now runs `npm test` and a build (`.github/workflows/checks.yml`), and the Hosting deploy uses a fixed Firebase CLI version.
 
 ---
 
@@ -32,7 +33,7 @@ v1.4.0 was released 5 September 2026 and verified end to end on 6 September: the
 
 Small, mostly non-feature work that should clear before the next release.
 
-**CI deploy for Cloud Functions and Firestore rules, and tests on pull requests — the next major step.** GitHub Actions currently deploys Hosting only. Functions and Firestore rules are deployed by hand, and `firebase deploy` reads the `functions/` folder on disk rather than the repo, which is how two orphaned functions came to exist (`runDigestNow`, a temporary HTTP trigger, deleted 6 September 2026; `dailyReminderEmails`, now paused — see Optional / whenever). The goal is that **no part of the app requires a manual deploy** — merging to `main` ships Hosting, Functions and Firestore rules. CI should also run `npm test` on every pull request.
+**CI deploy for Cloud Functions and Firestore rules — the next major step.** GitHub Actions currently deploys Hosting only. Functions and Firestore rules are deployed by hand, and `firebase deploy` reads the `functions/` folder on disk rather than the repo, which is how two orphaned functions came to exist (`runDigestNow`, a temporary HTTP trigger, deleted 6 September 2026; `dailyReminderEmails`, now paused — see Optional / whenever). The goal is that **no part of the app requires a manual deploy** — merging to `main` ships Hosting, Functions and Firestore rules.
 
 Setup (all one-time):
 
