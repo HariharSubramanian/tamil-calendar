@@ -3,10 +3,12 @@
 // Add OR edit a reminder. Logo-derived blue/navy palette via theme/colors.
 //   Add:  /reminders/add        Edit: /reminders/add?edit=<id>
 // On success -> /reminders/list.
+// Opened from a day of the calendar (`calendarDate` in the history entry), it goes
+// back to that day instead, and a new reminder starts with its day and month.
 // ===========================================================================
 
 import { useState, useEffect, useId, useRef } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 import { NAKSHATRAS, NAK_TAMIL_TO_SCRIPT } from "../data/nakshatras";
 import { TAMIL_MONTHS, MONTH_TAMIL_TO_SCRIPT } from "../data/tamilMonths";
@@ -18,10 +20,14 @@ import {
 } from "../firebase/reminders";
 import { getUserProfile } from "../firebase/userProfile";
 import { buildOccurrences } from "../utils/buildOccurrences";
+import { MONTHS_EN } from "../utils/fullDate";
 import {
   DEFAULT_STAR_REPEAT,
   daysInMonth,
   isValidDayMonth,
+  nextReminderDate,
+  parseIso,
+  reminderDatesInYear,
   yearProblem,
 } from "../utils/reminderDates";
 import Button from "../components/Button";
@@ -47,21 +53,6 @@ const label = {
   marginTop: "12px",
   display: "block",
 };
-
-const MONTHS_EN = [
-  "January",
-  "February",
-  "March",
-  "April",
-  "May",
-  "June",
-  "July",
-  "August",
-  "September",
-  "October",
-  "November",
-  "December",
-];
 
 // The message used when the user leaves Alert Message blank.
 function automaticMessage({ type, occasion, label }) {
@@ -109,22 +100,34 @@ function Choices({ text, children }) {
   );
 }
 
-// The key empties the form when "+ Add" in the laptop menu is used while editing.
+// The key is new each time the form is opened, so "+ Add" in the laptop menu always
+// empties it.
 export default function AddReminder() {
   const [params] = useSearchParams();
-  const editId = params.get("edit");
-  return <ReminderForm key={editId} editId={editId} />;
+  const { key, state } = useLocation();
+  return (
+    <ReminderForm
+      key={key}
+      editId={params.get("edit")}
+      calendarDate={state?.calendarDate}
+    />
+  );
 }
 
-function ReminderForm({ editId }) {
+function ReminderForm({ editId, calendarDate }) {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const startDate = calendarDate && !editId ? parseIso(calendarDate) : null;
 
   const [type, setType] = useState("dob");
   const [occasion, setOccasion] = useState("birthday");
   const [label_, setLabel] = useState("");
-  const [day, setDay] = useState("");
-  const [month, setMonth] = useState("1");
+  const [day, setDay] = useState(
+    startDate ? String(startDate.getDate()) : "",
+  );
+  const [month, setMonth] = useState(
+    startDate ? String(startDate.getMonth() + 1) : "1",
+  );
   const [year, setYear] = useState("");
   const [tamilMonth, setTamilMonth] = useState(TAMIL_MONTHS[0].tamil);
   const [tamilStar, setTamilStar] = useState(NAKSHATRAS[0].tamil);
@@ -138,6 +141,39 @@ function ReminderForm({ editId }) {
   const [loadError, setLoadError] = useState("");
   // Made on the first save and kept, so trying again can't add a second copy.
   const newRef = useRef(null);
+  // Whether this form is still open, so it goes back to the calendar only once.
+  const isOpen = useRef(false);
+  useEffect(() => {
+    isOpen.current = true;
+    return () => {
+      isOpen.current = false;
+    };
+  }, []);
+
+  // Back to the calendar this form was opened from. The entry before this one is
+  // that calendar, on the same date. Another date takes the place of this form,
+  // so the browser's Back never leads to a saved form.
+  function returnToCalendar(date = calendarDate) {
+    if (!isOpen.current) return;
+    isOpen.current = false;
+    if (date === calendarDate) navigate(-1);
+    else navigate("/calendar", { replace: true, state: { focusDate: date } });
+  }
+
+  // Leaving without saving.
+  function close(otherwise) {
+    if (calendarDate) returnToCalendar();
+    else navigate(otherwise);
+  }
+
+  // The date to show after saving: the same one, unless the reminder moved.
+  function dateAfterSaving(reminder) {
+    const year = parseIso(calendarDate).getFullYear();
+    if (reminderDatesInYear(reminder, year).includes(calendarDate)) {
+      return calendarDate;
+    }
+    return nextReminderDate(reminder) ?? calendarDate;
+  }
 
   // Only for the note under the email switch, so the form works without it.
   useEffect(() => {
@@ -238,7 +274,8 @@ function ReminderForm({ editId }) {
         newRef.current ??= newReminderRef(user.uid);
         await addReminder(newRef.current, payload);
       }
-      navigate("/reminders/list");
+      if (calendarDate) returnToCalendar(dateAfterSaving(payload));
+      else navigate("/reminders/list");
     } catch (e) {
       console.error(e);
       setError("Could not save. Please check your connection and try again.");
@@ -296,7 +333,7 @@ function ReminderForm({ editId }) {
       <Page>
         <LoadError
           message={loadError}
-          onClose={() => navigate("/reminders/list")}
+          onClose={() => close("/reminders/list")}
         />
       </Page>
     );
@@ -310,9 +347,7 @@ function ReminderForm({ editId }) {
 
   return (
     <Page>
-      <Button
-        onClick={() => navigate(editId ? "/reminders/list" : "/calendar")}
-      >
+      <Button onClick={() => close(editId ? "/reminders/list" : "/calendar")}>
         ✕ Close
       </Button>
 

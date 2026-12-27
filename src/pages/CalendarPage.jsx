@@ -1,13 +1,20 @@
 // src/pages/CalendarPage.jsx
 // Reminders-only calendar. Phones show dots on the dates and the next reminder.
-// Laptops show names on the dates, with the chosen day and the next three
-// reminders beside the month. Both are the same page: see src/index.css.
-import { useState, useEffect, useMemo } from "react";
-import { useLocation } from "react-router-dom";
+// Laptops show names and Tamil dates on the dates, with the chosen day and the
+// next three reminders beside the month. Both are the same page: src/index.css
+// decides the look. Only "Coming up" has different contents (useIsLaptop).
+import { useState, useEffect, useMemo, useRef } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
+import { MONTH_TAMIL_TO_SCRIPT } from "../data/tamilMonths";
+import { NAK_TAMIL_TO_SCRIPT } from "../data/nakshatras";
+import { fullDate } from "../utils/fullDate";
+import { starOfDay, tamilDateOf } from "../utils/starDate";
 import { getTamilMonthNames } from "../utils/tamilDate";
 import { listReminders } from "../firebase/reminders";
 import { refreshOccurrences } from "../firebase/refreshOccurrences";
+import { useIsLaptop } from "../hooks/useIsLaptop";
+import { useSwipe } from "../hooks/useSwipe";
 import { useToday } from "../hooks/useToday";
 import {
   daysInMonth,
@@ -15,6 +22,7 @@ import {
   nextReminderDate,
   parseIso,
   remindersForMonth,
+  toIso,
   yearsAt,
 } from "../utils/reminderDates";
 import Button from "../components/Button";
@@ -23,25 +31,26 @@ import Page from "../components/Page";
 import { COLORS, REMINDER, SELECTED } from "../theme/colors";
 
 const WD = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-const NAMES_PER_DAY = 2; // on a laptop, then "+1 more"
 const COMING_UP = 3; // on a laptop; phones show only the first
 
 // "Friday, 29 January 2027, 2 reminders", read out for a date.
 function describeDay(date, count) {
-  const full = date.toLocaleDateString("en-GB", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  });
-  if (!count) return full;
-  return `${full}, ${count} ${count === 1 ? "reminder" : "reminders"}`;
+  if (!count) return fullDate(date);
+  return `${fullDate(date)}, ${count} ${count === 1 ? "reminder" : "reminders"}`;
+}
+
+// "மார்கழி 12 · ஆயில்யம்": the Tamil month and day, and the star at sunrise.
+function describeTamilDay(iso) {
+  const { month, day } = tamilDateOf(iso);
+  return `${MONTH_TAMIL_TO_SCRIPT[month]} ${day} · ${NAK_TAMIL_TO_SCRIPT[starOfDay(iso)]}`;
 }
 
 export default function CalendarPage() {
   const { user } = useAuth();
   const location = useLocation();
+  const navigate = useNavigate();
   const today = useToday();
+  const isLaptop = useIsLaptop();
 
   const focusIso = location.state?.focusDate || null;
   const focusDate = focusIso ? parseIso(focusIso) : null;
@@ -55,6 +64,9 @@ export default function CalendarPage() {
     focusDate ? focusDate.getDate() : today.getDate(),
   );
   const [shownToday, setShownToday] = useState(today);
+  const [shownKey, setShownKey] = useState(location.key);
+  const [openedFromList, setOpenedFromList] = useState(0);
+  const dayPanel = useRef(null);
   const [reminders, setReminders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -92,6 +104,8 @@ export default function CalendarPage() {
     [reminders, y, m],
   );
 
+  const selIso = sel ? toIso(new Date(y, m, sel)) : null;
+
   // The next reminders, soonest first.
   const comingUp = useMemo(
     () =>
@@ -99,19 +113,46 @@ export default function CalendarPage() {
         .map((r) => ({ r, next: nextReminderDate(r, today) }))
         .filter(({ next }) => next)
         .map(({ r, next }) => ({ r, next, days: daysUntil(next, today) }))
-        .sort((a, b) => a.days - b.days)
-        .slice(0, COMING_UP),
+        .sort((a, b) => a.days - b.days),
     [reminders, today],
   );
+  // A laptop leaves out what the chosen day, just above, already shows.
+  const shownComingUp = isLaptop
+    ? comingUp.filter(({ next }) => next !== selIso).slice(0, COMING_UP)
+    : comingUp.slice(0, 1);
 
   const selRems = sel ? rmap[sel] || [] : [];
   const isThisMonth = m === today.getMonth() && y === today.getFullYear();
   const onTodayExactly = isThisMonth && sel === today.getDate();
   const showToday = !isThisMonth || (sel !== null && !onTodayExactly);
 
-  function goToday() {
-    setView(new Date(today.getFullYear(), today.getMonth(), 1));
-    setSel(today.getDate());
+  function goTo(date) {
+    setView(new Date(date.getFullYear(), date.getMonth(), 1));
+    setSel(date.getDate());
+  }
+  const goToday = () => goTo(today);
+
+  // The browser's Back can lead from one date of the calendar to another.
+  if (shownKey !== location.key) {
+    setShownKey(location.key);
+    if (focusDate) goTo(focusDate);
+  }
+
+  // After the new day is on the page, so that a screen reader reads that one.
+  useEffect(() => {
+    if (openedFromList > 0) dayPanel.current?.focus();
+  }, [openedFromList]);
+
+  function openFromList(iso) {
+    goTo(parseIso(iso));
+    setOpenedFromList((count) => count + 1);
+  }
+
+  // Opens the form, which comes back to this date (see AddReminder.jsx). The date
+  // is also kept in this page's own history entry, for the browser's Back.
+  function openForm(url) {
+    navigate("/calendar", { replace: true, state: { focusDate: selIso } });
+    navigate(url, { state: { calendarDate: selIso } });
   }
 
   // The day has changed while the calendar was open. Move to the new day, unless
@@ -132,6 +173,8 @@ export default function CalendarPage() {
     setView(target);
     setSel((day) => (day ? Math.min(day, lastDay) : day));
   }
+
+  const swipe = useSwipe(changeMonth);
 
   // " (turning 62)" or " (37 years)", or nothing when there is no age to show.
   function yearsText(r) {
@@ -174,49 +217,63 @@ export default function CalendarPage() {
       </div>
 
       <div className="calendar">
-        {comingUp.length > 0 && (
-          <section className="coming-up">
-            <h2
-              className="coming-up-title"
-              style={{ fontSize: "16px", fontWeight: 600, marginBottom: "8px" }}
-            >
-              Coming up
-            </h2>
-            <ul>
-              {comingUp.map(({ r, next, days }) => (
-                <li
-                  key={r.id}
-                  className="user-text"
+        {isLaptop
+          ? reminders.length > 0 && (
+              <section className="coming-up">
+                <h2
                   style={{
-                    background: REMINDER.bg,
-                    border: `1px solid ${REMINDER.dot}33`,
-                    borderRadius: "10px",
-                    padding: "10px 14px",
-                    marginBottom: "12px",
+                    fontSize: "16px",
+                    fontWeight: 600,
+                    marginBottom: "8px",
                   }}
                 >
-                  <p>
-                    <span style={{ color: REMINDER.text, fontWeight: 600 }}>
-                      {r.label}
-                    </span>
-                    <span style={{ color: COLORS.textMuted, fontSize: "14px" }}>
-                      {" — "}
-                      {days === 0
-                        ? "today!"
-                        : `in ${days} day${days === 1 ? "" : "s"}`}
-                    </span>
+                  Coming up
+                </h2>
+                {shownComingUp.length === 0 && (
+                  <p style={{ color: COLORS.textMuted, fontSize: "14px" }}>
+                    No other reminders coming up.
                   </p>
-                  <p
-                    className="coming-up-date"
-                    style={{ color: COLORS.textMuted, fontSize: "13px" }}
-                  >
-                    {describeDay(parseIso(next))}
-                  </p>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
+                )}
+                <ul>
+                  {shownComingUp.map((item) => (
+                    <li key={item.r.id}>
+                      <button
+                        type="button"
+                        className="coming-up-item user-text"
+                        onClick={() => openFromList(item.next)}
+                        style={comingUpBox}
+                      >
+                        <ComingUpText {...item} />
+                        <span
+                          style={{
+                            display: "block",
+                            color: COLORS.textMuted,
+                            fontSize: "13px",
+                          }}
+                        >
+                          {fullDate(parseIso(item.next))}
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )
+          : shownComingUp.length > 0 && (
+              <section className="coming-up">
+                <ul>
+                  {shownComingUp.map((item) => (
+                    <li
+                      key={item.r.id}
+                      className="user-text"
+                      style={comingUpBox}
+                    >
+                      <ComingUpText {...item} />
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
 
         <section className="calendar-month">
           {/* The outer columns are equal, so the month stays in the middle. */}
@@ -268,13 +325,9 @@ export default function CalendarPage() {
           </div>
 
           <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(7,minmax(0,1fr))",
-              gap: "2px",
-              marginTop: "12px",
-              "--day-line": COLORS.border,
-            }}
+            {...swipe}
+            className="month-grid"
+            style={{ "--day-line": COLORS.border }}
           >
             {WD.map((d) => (
               <div
@@ -295,22 +348,32 @@ export default function CalendarPage() {
               .map((_, i) => (
                 <div key={"e" + i} />
               ))}
-            {Array.from({ length: days }, (_, i) => i + 1).map((day) => (
-              <Day
-                key={day}
-                day={day}
-                fullName={describeDay(new Date(y, m, day), rmap[day]?.length)}
-                reminders={rmap[day] || []}
-                isToday={day === today.getDate() && isThisMonth}
-                isSelected={day === sel}
-                onClick={() => setSel(day === sel ? null : day)}
-              />
-            ))}
+            {Array.from({ length: days }, (_, i) => i + 1).map((day) => {
+              const date = new Date(y, m, day);
+              return (
+                <Day
+                  key={day}
+                  day={day}
+                  tamil={tamilDateOf(toIso(date))}
+                  fullName={describeDay(date, rmap[day]?.length)}
+                  reminders={rmap[day] || []}
+                  isToday={day === today.getDate() && isThisMonth}
+                  isSelected={day === sel}
+                  onClick={() => setSel(day === sel ? null : day)}
+                />
+              );
+            })}
           </div>
         </section>
 
         {/* Always here, so that a screen reader reads out the day when it changes. */}
-        <section className="calendar-day" aria-live="polite">
+        <section
+          ref={dayPanel}
+          className="calendar-day"
+          aria-live="polite"
+          aria-label="Chosen day"
+          tabIndex={-1}
+        >
           {sel && (
             <div
               style={{
@@ -329,7 +392,10 @@ export default function CalendarPage() {
                   fontWeight: 500,
                 }}
               >
-                {label} {sel}, {y}
+                {fullDate(parseIso(selIso))}
+                <div style={{ fontSize: "14px", fontWeight: 400 }}>
+                  {describeTamilDay(selIso)}
+                </div>
               </div>
               <div
                 className="user-text"
@@ -341,70 +407,69 @@ export default function CalendarPage() {
                   </p>
                 ) : (
                   selRems.map((r) => (
-                    <div key={r.id} style={{ marginBottom: "12px" }}>
-                      <div style={{ fontWeight: 600, fontSize: "15px" }}>
-                        {r.label}
-                      </div>
-                      <div
-                        style={{
-                          fontSize: "14px",
-                          color: REMINDER.text,
-                          marginTop: "2px",
-                        }}
-                      >
-                        {r.type === "tamil"
-                          ? "Star Birthday"
-                          : r.occasion === "anniversary"
-                            ? "Anniversary"
-                            : "Birthday"}
-                        {yearsText(r)}
-                      </div>
-                      {r.alertMessage && (
+                    <div
+                      key={r.id}
+                      style={{
+                        display: "flex",
+                        alignItems: "flex-start",
+                        gap: "8px",
+                        marginBottom: "12px",
+                      }}
+                    >
+                      <div className="user-text" style={{ flex: 1 }}>
+                        <div style={{ fontWeight: 600, fontSize: "15px" }}>
+                          {r.label}
+                        </div>
                         <div
                           style={{
                             fontSize: "14px",
-                            color: COLORS.textMuted,
-                            marginTop: "3px",
+                            color: REMINDER.text,
+                            marginTop: "2px",
                           }}
                         >
-                          {r.alertMessage}
+                          {r.type === "tamil"
+                            ? "Star Birthday"
+                            : r.occasion === "anniversary"
+                              ? "Anniversary"
+                              : "Birthday"}
+                          {yearsText(r)}
                         </div>
-                      )}
-                      <span
-                        style={{
-                          display: "inline-block",
-                          marginTop: "6px",
-                          fontSize: "12px",
-                          padding: "2px 8px",
-                          borderRadius: "20px",
-                          fontWeight: 500,
-                          background: REMINDER.bg,
-                          color: REMINDER.text,
-                        }}
+                        {r.alertMessage && (
+                          <div
+                            style={{
+                              fontSize: "14px",
+                              color: COLORS.textMuted,
+                              marginTop: "3px",
+                            }}
+                          >
+                            {r.alertMessage}
+                          </div>
+                        )}
+                      </div>
+                      <Button
+                        aria-label={`Edit ${r.label}`}
+                        onClick={() => openForm(`/reminders/add?edit=${r.id}`)}
+                        style={{ flex: "none", color: COLORS.primary }}
                       >
-                        Reminder
-                      </span>
+                        Edit
+                      </Button>
                     </div>
                   ))
                 )}
+                <Button
+                  onClick={() => openForm("/reminders/add")}
+                  style={{
+                    width: "100%",
+                    marginTop: selRems.length === 0 ? "12px" : 0,
+                    color: COLORS.primary,
+                  }}
+                >
+                  Add a reminder for this date
+                </Button>
               </div>
             </div>
           )}
         </section>
-      </div>
-
-      <div
-        className="user-text"
-        style={{
-          marginTop: "20px",
-          paddingTop: "12px",
-          borderTop: `1px solid ${COLORS.border}`,
-          textAlign: "center",
-          fontSize: "13px",
-          color: COLORS.textMuted,
-        }}
-      >
-        {user?.email}
       </div>
     </Page>
   );
@@ -419,60 +484,112 @@ const arrow = {
   cursor: "pointer",
 };
 
-// One date. Phones show the dots and laptops the names.
-function Day({ day, fullName, reminders, isToday, isSelected, onClick }) {
-  const textColor = isSelected ? COLORS.white : REMINDER.text;
-  const more = reminders.length - NAMES_PER_DAY;
+const comingUpBox = {
+  background: REMINDER.bg,
+  border: `1px solid ${REMINDER.dot}33`,
+  borderRadius: "10px",
+  padding: "10px 14px",
+  marginBottom: "12px",
+};
+
+// "Amma — in 4 days"
+function ComingUpText({ r, days }) {
   return (
-    <button
-      type="button"
-      className="day"
-      aria-label={fullName}
-      aria-pressed={isSelected}
-      aria-current={isToday ? "date" : undefined}
-      onClick={onClick}
-      style={{
-        background: isSelected
-          ? SELECTED
-          : reminders.length > 0
-            ? REMINDER.bg
-            : "transparent",
-        ...(isToday && { border: `2px solid ${SELECTED}` }),
-      }}
-    >
-      <span
+    <span style={{ display: "block" }}>
+      <span style={{ color: REMINDER.text, fontWeight: 600 }}>{r.label}</span>
+      <span style={{ color: COLORS.textMuted, fontSize: "14px" }}>
+        {" — "}
+        {days === 0 ? "today!" : `in ${days} day${days === 1 ? "" : "s"}`}
+      </span>
+    </span>
+  );
+}
+
+// One date. Phones show the English date and dots. Laptops show everything else
+// too, as far as the box has room for it: src/index.css measures the box.
+function Day({
+  day,
+  tamil,
+  fullName,
+  reminders,
+  isToday,
+  isSelected,
+  onClick,
+}) {
+  const count = reminders.length;
+  const showsMonth = count === 0 && (day === 1 || tamil.day === 1);
+  const quiet = { color: isSelected ? COLORS.white : COLORS.textMuted };
+  const strong = { color: isSelected ? COLORS.white : REMINDER.text };
+  return (
+    <div className="day-box">
+      <button
+        type="button"
+        className={isToday ? "day day-today" : "day"}
+        aria-label={fullName}
+        aria-pressed={isSelected}
+        aria-current={isToday ? "date" : undefined}
+        onClick={onClick}
         style={{
-          fontWeight: isToday ? 600 : 400,
-          color: isSelected ? COLORS.white : isToday ? SELECTED : "inherit",
+          background: isSelected
+            ? SELECTED
+            : count > 0
+              ? REMINDER.bg
+              : "transparent",
+          ...(isToday && { border: `2px solid ${SELECTED}` }),
         }}
       >
-        {day}
-      </span>
-      {reminders.length > 0 && (
-        <>
-          <span className="day-dots">
-            {reminders.slice(0, 3).map((r) => (
-              <span
-                key={r.id}
-                style={{
-                  width: "6px",
-                  height: "6px",
-                  borderRadius: "50%",
-                  background: isSelected ? COLORS.white : REMINDER.dot,
-                }}
-              />
-            ))}
-          </span>
-          <span className="day-names" style={{ color: textColor }}>
-            {reminders.slice(0, NAMES_PER_DAY).map((r) => (
-              <span key={r.id} className="day-name">
-                {r.label}
+        <span
+          className="day-number"
+          style={{
+            color: isSelected ? COLORS.white : isToday ? SELECTED : "inherit",
+          }}
+        >
+          {day}
+        </span>
+        {count > 0 && (
+          <>
+            <span className="day-dots">
+              {reminders.slice(0, 3).map((r) => (
+                <span
+                  key={r.id}
+                  style={{
+                    width: "6px",
+                    height: "6px",
+                    borderRadius: "50%",
+                    background: isSelected ? COLORS.white : REMINDER.dot,
+                  }}
+                />
+              ))}
+            </span>
+            {/* The box shows one name or two, so there are two counts. */}
+            {count > 1 && (
+              <span className="day-more day-more-one" style={strong}>
+                +{count - 1}
               </span>
-            ))}
-            {more > 0 && <strong>+{more} more</strong>}
+            )}
+            {count > 2 && (
+              <span className="day-more day-more-two" style={strong}>
+                +{count - 2}
+              </span>
+            )}
+            <span className="day-names" style={strong}>
+              {reminders.slice(0, 2).map((r) => (
+                <span key={r.id} className="day-name">
+                  {r.label}
+                </span>
+              ))}
+            </span>
+          </>
+        )}
+        {showsMonth && (
+          <span className="day-month" style={quiet}>
+            {MONTH_TAMIL_TO_SCRIPT[tamil.month]}
           </span>
-        </>
-      )}
-    </button>
+        )}
+        <span className="day-tamil" style={quiet}>
+          {tamil.day}
+        </span>
+      </button>
+    </div>
   );
 }

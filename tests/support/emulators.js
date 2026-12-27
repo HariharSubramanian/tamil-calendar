@@ -69,6 +69,10 @@ export async function writeDocuments(list) {
   }
 }
 
+// As if it had been deleted on another device.
+export const deleteDocument = (path) =>
+  call(`${FIRESTORE}/v1/${DOCUMENTS}/${path}`, { method: "DELETE" });
+
 export async function readDocument(path) {
   const found = await call(`${FIRESTORE}/v1/${DOCUMENTS}/${path}`);
   return found && decodeFields(found.fields);

@@ -1,19 +1,20 @@
-// The look: every page at five screen sizes, the menu, the keyboard, and long or
+// The look: every page at six screen sizes, the menu, the keyboard, and long or
 // many reminders.
 import {
   addLink,
   birthday,
   button,
   card,
+  dateBox,
   deleteButton,
   editButton,
   expect,
-  expectToFit,
   menuLink,
   openList,
   star,
   test,
 } from "./helpers.js";
+import { expectGoodPage } from "./goodPage.js";
 
 const LONG = "Venkatasubramaniaswamy Balasubrahmanyan Thiruvenkatanathan's grandson";
 const ONE_WORD = "Aaaaaaaaaabbbbbbbbbbccccccccccddddddddddeeeeeeeeeeffffffffff";
@@ -25,6 +26,7 @@ const SIZES = [
   { width: 320, height: 640, laptop: false },
   { width: 390, height: 844, laptop: false },
   { width: 768, height: 1024, laptop: false },
+  { width: 900, height: 700, laptop: true },
   { width: 1024, height: 768, laptop: true },
   { width: 1440, height: 900, laptop: true },
 ];
@@ -41,85 +43,6 @@ const busyDay = [
   star("Paati", "Thai", "Swathi"),
   birthday("New year", 5, 1),
 ];
-
-// Measures what is on screen. Runs in the browser.
-function findProblems() {
-  const problems = [];
-  const shown = (e) => e.checkVisibility({ visibilityProperty: true });
-  const name = (e) =>
-    `<${e.tagName.toLowerCase()}> ${(e.getAttribute("aria-label") || e.textContent || e.placeholder || "").slice(0, 40)}`;
-
-  // Any CSS colour as [red, green, blue, opacity].
-  const pen = Object.assign(document.createElement("canvas"), { width: 1, height: 1 })
-    .getContext("2d", { willReadFrequently: true });
-  const read = (colour) => {
-    pen.clearRect(0, 0, 1, 1);
-    pen.fillStyle = colour;
-    pen.fillRect(0, 0, 1, 1);
-    const [r, g, b, a] = pen.getImageData(0, 0, 1, 1).data;
-    return [r, g, b, a / 255];
-  };
-  const over = ([r, g, b, a], back) =>
-    [r, g, b].map((c, i) => c * a + back[i] * (1 - a));
-  const behind = (e) => {
-    if (!e) return [255, 255, 255];
-    const style = getComputedStyle(e);
-    // The sign-in page fades from light blue; that end is the harder one to read on.
-    const fade = style.backgroundImage.match(/rgb\([^)]*\)/);
-    const colour = read(fade ? fade[0] : style.backgroundColor);
-    return colour[3] === 1 ? colour.slice(0, 3) : over(colour, behind(e.parentElement));
-  };
-  const light = (rgb) => {
-    const [r, g, b] = rgb.map((c) => {
-      const s = c / 255;
-      return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
-    });
-    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  };
-  const contrast = (colour, back) => {
-    const [a, b] = [light(over(read(colour), back)), light(back)];
-    return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
-  };
-
-  for (const e of document.querySelectorAll("body *")) {
-    if (!shown(e) || e.closest("svg")) continue;
-    const box = e.getBoundingClientRect();
-    if (!box.width || !box.height) continue;
-    if (box.left < -0.5 || box.right > innerWidth + 0.5) problems.push(`off screen: ${name(e)}`);
-
-    // Only a name on a laptop's date may be shortened; it is whole beside the month.
-    const style = getComputedStyle(e);
-    if (
-      style.display !== "inline" &&
-      !e.classList.contains("day-name") &&
-      !["INPUT", "SELECT"].includes(e.tagName) &&
-      (e.scrollWidth > e.clientWidth + 1 || (style.overflowY !== "visible" && e.scrollHeight > e.clientHeight + 1))
-    ) problems.push(`cut off: ${name(e)}`);
-
-    if (e.matches("a, button, input, select") && box.height < 43.99) {
-      problems.push(`only ${box.height}px high: ${name(e)}`);
-    }
-    const back = behind(e);
-    const hasText = [...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim());
-    if ((hasText || e.matches("input, select")) && !e.closest(":disabled")) {
-      const ratio = contrast(style.color, back);
-      if (ratio < 4.5) problems.push(`text contrast ${ratio.toFixed(2)}: ${name(e)}`);
-    }
-    if (e.matches("input, select")) {
-      const edge = contrast(style.borderTopColor, behind(e.parentElement));
-      if (edge < 3) problems.push(`border contrast ${edge.toFixed(2)}: ${name(e)}`);
-      const hint = contrast(getComputedStyle(e, "::placeholder").color, back);
-      if (e.placeholder && hint < 4.5) problems.push(`hint contrast ${hint.toFixed(2)}: ${name(e)}`);
-      if (!e.labels.length) problems.push(`no label: ${name(e)}`);
-    }
-  }
-  return problems;
-}
-
-async function expectGoodPage(page) {
-  await expectToFit(page);
-  expect(await page.evaluate(findProblems)).toEqual([]);
-}
 
 // Scrolled to the end, the last thing on the page is above the phone's menu.
 async function expectNothingBehindMenu(page) {
@@ -145,7 +68,7 @@ for (const size of SIZES) {
 
     await page.goto("/calendar");
     await day(page, /^Friday,? 15 January 2027, 5 reminders$/).click();
-    await expect(page.getByText("January 15, 2027")).toBeVisible();
+    await expect(page.getByText("Friday, 15 January 2027")).toBeVisible();
     await expectGoodPage(page);
     if (!laptop) await expectNothingBehindMenu(page);
 
@@ -257,19 +180,19 @@ test("a laptop shows two names on a date, and the next three reminders", async (
   await page.setViewportSize({ width: 1440, height: 900 });
   await person.has(...busyDay, birthday("Two A", 20, 1), birthday("Two B", 20, 1));
   await page.goto("/calendar");
-  const busy = day(page, /15 January 2027/);
+  const busy = dateBox(page, 15);
   await expect(busy.locator(".day-name:visible")).toHaveCount(2);
-  await expect(busy.getByText("+3 more")).toBeVisible();
-  const two = day(page, /20 January 2027/);
+  await expect(busy.getByText("+3")).toBeVisible();
+  const two = dateBox(page, 20);
   await expect(two.locator(".day-name:visible")).toHaveCount(2);
-  await expect(two.getByText(/more/)).toHaveCount(0);
+  await expect(two.locator(".day-more:visible")).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Coming up" })).toBeVisible();
   await expect(page.locator(".coming-up li:visible")).toHaveCount(3);
 
   // Both are beside the month, the chosen day first.
   await busy.click();
   const month = await page.locator(".calendar-month").boundingBox();
-  const chosen = await page.getByText("January 15, 2027").boundingBox();
+  const chosen = await page.locator(".calendar-day").getByText("Friday, 15 January 2027").boundingBox();
   const next = await page.getByRole("heading", { name: "Coming up" }).boundingBox();
   expect(chosen.x).toBeGreaterThan(month.x + month.width);
   expect(next.x).toBeGreaterThan(month.x + month.width);
@@ -419,7 +342,7 @@ test("everything can be done with the keyboard", async ({ page, person }) => {
   await expect(card(page, "Appa")).toBeVisible();
   await card(page, "Appa").getByRole("link").focus();
   await page.keyboard.press("Enter");
-  await expect(page.getByText("June 2, 2027")).toBeVisible();
+  await expect(page.getByText("Wednesday, 2 June 2027")).toBeVisible();
 });
 
 test("+ Add while editing on a laptop opens an empty form", async ({ page, person }) => {
@@ -435,6 +358,7 @@ test("+ Add while editing on a laptop opens an empty form", async ({ page, perso
 });
 
 test("the loading screen is shown while the app finds out who is signed in", async ({ page, person }) => {
+  expect(person.uid).toBeTruthy();
   let goOn;
   await page.route(/accounts:lookup/, async (route) => {
     await new Promise((resolve) => (goOn = resolve));
@@ -445,5 +369,5 @@ test("the loading screen is shown while the app finds out who is signed in", asy
   await expect(page.getByRole("img", { name: "Tamil Calendar" })).toBeVisible();
   await expect.poll(() => Boolean(goOn)).toBe(true);
   goOn();
-  await expect(page.getByText(person.email)).toBeVisible();
+  await expect(page.getByText("January 2027", { exact: true })).toBeVisible();
 });
