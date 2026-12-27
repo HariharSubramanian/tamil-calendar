@@ -161,6 +161,12 @@ Stores the **definition**, not a fixed date, so it recurs yearly forever.
 Stored `occurrences` are checked each time the calendar or the reminders list
 opens, and corrected if they are wrong or running low.
 
+**Reads and writes without a connection.** The reminders list is always read from
+the server (`getDocsFromServer`), because `getDocs` can return an empty list when
+offline. Reminders and the email switch are saved with `runTransaction`, not
+`addDoc`, `updateDoc` or `deleteDoc`: a transaction fails when offline, so the page
+can show an error, while the others wait silently and may send the change later.
+
 ### `mail/{id}` (top level)
 
 The Firebase Trigger Email extension's queue. The digest function writes

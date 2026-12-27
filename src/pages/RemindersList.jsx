@@ -31,6 +31,7 @@ export default function RemindersList() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [confirmId, setConfirmId] = useState(null);
+  const [deleting, setDeleting] = useState(false);
   const [deleteFailed, setDeleteFailed] = useState(false);
 
   function load() {
@@ -110,11 +111,13 @@ export default function RemindersList() {
     navigate("/calendar", next ? { state: { focusDate: next } } : undefined);
   }
   function askToDelete(id) {
+    if (deleting) return; // its result must show under its own reminder
     setDeleteFailed(false);
     setConfirmId(id);
   }
   async function doDelete(id) {
     setDeleteFailed(false);
+    setDeleting(true);
     try {
       await deleteReminder(user.uid, id);
       setConfirmId(null);
@@ -122,6 +125,8 @@ export default function RemindersList() {
     } catch (e) {
       console.error(e);
       setDeleteFailed(true);
+    } finally {
+      setDeleting(false);
     }
   }
 
@@ -246,6 +251,7 @@ export default function RemindersList() {
           <div style={{ display: "flex", gap: "8px" }}>
             <button
               onClick={() => doDelete(r.id)}
+              disabled={deleting}
               style={{
                 fontSize: "12px",
                 background: COLORS.danger,
@@ -253,13 +259,15 @@ export default function RemindersList() {
                 border: "none",
                 borderRadius: "6px",
                 padding: "6px 12px",
-                cursor: "pointer",
+                cursor: deleting ? "default" : "pointer",
+                opacity: deleting ? 0.6 : 1,
               }}
             >
-              Delete
+              {deleting ? "Deleting…" : "Delete"}
             </button>
             <button
               onClick={() => setConfirmId(null)}
+              disabled={deleting}
               style={{
                 fontSize: "12px",
                 background: "none",

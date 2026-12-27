@@ -5,7 +5,7 @@
 // On success -> /reminders/list.
 // ===========================================================================
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 import { NAKSHATRAS, NAK_TAMIL_TO_SCRIPT } from "../data/nakshatras";
@@ -13,6 +13,7 @@ import { TAMIL_MONTHS, MONTH_TAMIL_TO_SCRIPT } from "../data/tamilMonths";
 import {
   addReminder,
   getReminder,
+  newReminderRef,
   updateReminder,
 } from "../firebase/reminders";
 import { buildOccurrences } from "../utils/buildOccurrences";
@@ -108,6 +109,8 @@ export default function AddReminder() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(!!editId);
   const [loadError, setLoadError] = useState("");
+  // Made on the first save and kept, so trying again can't add a second copy.
+  const newRef = useRef(null);
 
   useEffect(() => {
     if (!editId || !user) return;
@@ -138,7 +141,9 @@ export default function AddReminder() {
       })
       .catch((e) => {
         console.error(e);
-        setLoadError("Could not load this reminder.");
+        setLoadError(
+          "Could not load this reminder. Please check your connection and try again.",
+        );
       })
       .finally(() => setLoading(false));
   }, [editId, user]);
@@ -192,11 +197,14 @@ export default function AddReminder() {
       payload.occurrences = buildOccurrences(payload);
 
       if (editId) await updateReminder(user.uid, editId, payload);
-      else await addReminder(user.uid, payload);
+      else {
+        newRef.current ??= newReminderRef(user.uid);
+        await addReminder(newRef.current, payload);
+      }
       navigate("/reminders/list");
     } catch (e) {
       console.error(e);
-      setError("Could not save. " + e.message);
+      setError("Could not save. Please check your connection and try again.");
       setSaving(false);
     }
   }

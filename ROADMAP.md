@@ -18,6 +18,7 @@ Last updated: 27 December 2026
 | v1.4.1  | **Per-user time zones.** The daily email goes at 06:00 in each user's own time zone, and a reminder added later in the day is still emailed that day.                                                                                                                                |
 | v1.4.2  | **Correct reminder dates.** Fixes to star, 29 February and time zone dates, a choice of date when a star comes twice in a month, protection against overwriting saved reminders, and automatic tests for the date rules.                                                             |
 | v1.4.3  | **Safer releases.** Every pull request runs `npm test` and a build (`.github/workflows/checks.yml`) and must pass before merging. The Hosting deploy uses a fixed Firebase CLI version. No change to the app itself.                                                                 |
+| v1.4.4  | **Offline errors.** Without a connection, the list and calendar no longer look empty, and adding, editing, deleting and the email switch show an error instead of waiting. Trying again never adds a reminder twice.                                                                 |
 
 v1.4.0 was released 5 September 2026 and verified end to end on 6 September: the scheduled run fired unattended, wrote to the `mail` collection, and the email arrived.
 

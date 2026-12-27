@@ -6,15 +6,16 @@
 //   tamil: { type:'tamil', label, tamilMonth, tamilStar, starRepeat, alertMessage }
 //          starRepeat: 'first' | 'second' | 'both' (missing = 'second')
 // We store the DEFINITION (not a fixed date) so it recurs every year forever.
+//
+// Every write is a transaction. Without a connection a transaction fails, so the
+// page can say so. addDoc, updateDoc and deleteDoc would wait silently instead,
+// and could still send the change later, after the user had tried again.
 // ===========================================================================
 
 import {
   collection,
-  addDoc,
   getDoc,
-  getDocs,
-  updateDoc,
-  deleteDoc,
+  getDocsFromServer,
   doc,
   runTransaction,
   serverTimestamp,
@@ -23,21 +24,27 @@ import {
 } from "firebase/firestore";
 import { db } from "./config";
 
-// Add a new reminder.
-export async function addReminder(uid, data) {
-  return addDoc(collection(db, "users", uid, "reminders"), {
-    ...data,
-    createdAt: serverTimestamp(),
+// A place for one new reminder. Nothing is saved until addReminder is called.
+export function newReminderRef(uid) {
+  return doc(collection(db, "users", uid, "reminders"));
+}
+
+// Add a new reminder at `ref`. Trying again must use the same `ref`: if the first
+// try did reach the server, it is replaced instead of being added twice.
+export async function addReminder(ref, data) {
+  return runTransaction(db, async (transaction) => {
+    transaction.set(ref, { ...data, createdAt: serverTimestamp() });
   });
 }
 
-// List all reminders (most recently added first).
+// List all reminders (most recently added first). Always from the server: with no
+// connection, getDocs would return an empty list instead of an error.
 export async function listReminders(uid) {
   const q = query(
     collection(db, "users", uid, "reminders"),
     orderBy("createdAt", "desc"),
   );
-  const snap = await getDocs(q);
+  const snap = await getDocsFromServer(q);
   return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
 }
 
@@ -49,9 +56,9 @@ export async function getReminder(uid, id) {
 
 // Update an existing reminder. `data` replaces the editable fields.
 export async function updateReminder(uid, id, data) {
-  return updateDoc(doc(db, "users", uid, "reminders", id), {
-    ...data,
-    updatedAt: serverTimestamp(),
+  const ref = doc(db, "users", uid, "reminders", id);
+  return runTransaction(db, async (transaction) => {
+    transaction.update(ref, { ...data, updatedAt: serverTimestamp() });
   });
 }
 
@@ -72,5 +79,8 @@ export async function updateFromLatest(uid, id, getChanges) {
 
 // Delete one reminder.
 export async function deleteReminder(uid, id) {
-  return deleteDoc(doc(db, "users", uid, "reminders", id));
+  const ref = doc(db, "users", uid, "reminders", id);
+  return runTransaction(db, async (transaction) => {
+    transaction.delete(ref);
+  });
 }

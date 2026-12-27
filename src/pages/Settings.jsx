@@ -48,7 +48,7 @@ export default function Settings() {
     } catch (e) {
       console.error(e);
       setEnabled(!next); // roll back so the UI never lies about what's saved
-      setError("Could not save. Please try again.");
+      setError("Could not save. Please check your connection and try again.");
     } finally {
       setSaving(false);
     }
