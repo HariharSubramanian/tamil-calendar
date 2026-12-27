@@ -27,7 +27,7 @@ falls that day. Built for personal and family use.
     second or both. The default is the second.
   - If the Sun changes sign after sunset, the Tamil month starts the next day.
 - **Reminders-only calendar** — month grid marking days that have a reminder, with
-  the current Tamil month name shown and an "upcoming" banner.
+  both Tamil months of the month shown, and an "upcoming" banner.
 - **Reminders list** — split into "Upcoming this year" and "Next year or
   later", each with an "in N days" countdown; tap a row to jump the calendar to that date.
 - **Daily email digest** — one email at 06:00 in each user's own time zone, listing
@@ -130,8 +130,8 @@ the live build contains none of it.
 A failed screen test leaves a screenshot in `test-results/`. On GitHub it is saved with the
 check as `failed-screen-tests`.
 
-**Known bugs** have tests too, marked `todo` or `knownBug`, so they don't block a pull
-request. They are listed in [ROADMAP.md](ROADMAP.md). When you fix one, remove the mark.
+**Known bugs** have tests too, marked `todo`, so they don't block a pull request. They are
+listed in [ROADMAP.md](ROADMAP.md). When you fix one, remove the mark.
 
 ---
 

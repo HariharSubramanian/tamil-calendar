@@ -21,6 +21,7 @@ Last updated: 27 December 2026
 | v1.4.4  | **Offline errors.** Without a connection, the list and calendar no longer look empty, and adding, editing, deleting and the email switch show an error instead of waiting. Trying again never adds a reminder twice.                                                                 |
 | v1.5.0  | **Email switch for each reminder.** Each reminder has its own "Email me on the day" switch, on by default. The daily email leaves out the ones that are off, the list marks them, and Settings lists them.                                                                           |
 | v1.5.1  | **Tests for the whole app.** Date rules, saving and loading, database rules, the real daily email function and every screen are tested on every pull request, using Firebase emulators. No change to the app itself.                                                                 |
+| v1.5.2  | **Calendar fixes.** The calendar names both Tamil months of each month, moves to the new day when left open overnight, and shows no age for a birth year such as "90" saved by an old version.                                                                                       |
 
 v1.4.0 was released 5 September 2026 and verified end to end on 6 September: the scheduled run fired unattended, wrote to the `mail` collection, and the email arrived.
 
@@ -47,12 +48,7 @@ Setup (all one-time):
 
 The Node 20 → 22 bump and the v1.4.1 digest change have both shipped manually, so the first automated run will happen against a codebase already known to deploy cleanly. See `functions/README.md`.
 
-**Bugs found by the v1.5.1 tests.** Reported, not fixed. Each has a test marked as a known bug, so fixing one means removing that mark.
-
-- **Tamil month above the calendar.** It uses the 15th of the month, so June and July both say ஆனி and மார்கழி is never shown.
-- **Calendar left open overnight.** The countdown moves on, but yesterday stays selected.
-- **Birth year saved as "90"** by versions before v1.4.2 shows "turning 1937".
-- **Flying west.** Only the latest day's emails are remembered, so a day that comes round again is emailed twice. Rare.
+**Known bug: flying west.** Left for v1.6, because it means changing and deploying the daily email function. Only the latest day's emails are remembered, so after flying west, a day that comes round again is emailed twice. Rare. It has a test marked as a known bug (`todo`) in `tests/integration/dailyEmail.test.js`; remove the mark when fixing it.
 
 **User profile backfill** — any user without `notifyByEmail` set needs to open the app once for their profile document to be written.
 

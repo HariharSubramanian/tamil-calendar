@@ -4,7 +4,6 @@ import {
   card,
   expect,
   expectToFit,
-  knownBug,
   openList,
   star,
   test,
@@ -99,13 +98,25 @@ test("deleting asks first, and removes only that reminder", async ({ page, perso
   expect((await person.saved()).map((r) => r.label)).toEqual(["Appa"]);
 });
 
-// Reported in v1.5.1 and not fixed there. Older versions accepted "90" for 1990;
-// the app has refused it since v1.4.2.
-test("KNOWN BUG: an old birth year of 90 gives an age of 1937", async ({ page, person }) => {
-  await person.has(birthday("Mama", 15, 1, { year: 90 }));
+// Versions before v1.4.2 accepted "90" for 1990.
+test("an old year of 90 gives no age, and the saved reminder keeps it", async ({ page, person }) => {
+  const old = [
+    birthday("Mama", 15, 1, { year: 90 }),
+    birthday("Wedding", 16, 1, { year: 90, occasion: "anniversary" }),
+  ];
+  await person.has(...old, birthday("Amma", 17, 1, { year: 1965 }));
   await openList(page);
+  await expect(card(page, "Amma")).toContainText("17 January · turning 62");
   await expect(card(page, "Mama")).toContainText("15 January");
-  await knownBug(() =>
-    expect(card(page, "Mama")).not.toContainText("1937", { timeout: 2_000 }),
-  );
+  await expect(card(page, "Mama")).not.toContainText("turning");
+  await expect(card(page, "Wedding")).toContainText("16 January");
+  await expect(card(page, "Wedding")).not.toContainText(/\d(st|nd|rd|th) anniversary/);
+  // The app has finished correcting the email dates by now, and nothing else.
+  await expect
+    .poll(async () => (await person.saved()).every((r) => r.occurrences))
+    .toBe(true);
+  const saved = await person.saved();
+  for (const reminder of old) {
+    expect(saved.find((r) => r.label === reminder.label)).toMatchObject(reminder);
+  }
 });

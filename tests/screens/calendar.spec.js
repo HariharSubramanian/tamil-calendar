@@ -3,7 +3,6 @@ import {
   button,
   expect,
   expectToFit,
-  knownBug,
   star,
   test,
 } from "./helpers.js";
@@ -14,7 +13,7 @@ test("today, the month and the next reminder are shown", async ({ page, person }
   await person.has(birthday("Amma", 15, 1), birthday("Appa", 2, 2));
   await page.goto("/calendar");
   await expect(page.getByText("January 2027", { exact: true })).toBeVisible();
-  await expect(page.getByText("தை மாதம்")).toBeVisible();
+  await expect(page.getByText("மார்கழி – தை மாதம்", { exact: true })).toBeVisible();
   await expect(page.getByText("Amma — in 4 days")).toBeVisible();
   await expect(page.getByText("January 11, 2027")).toBeVisible();
   await expect(page.getByText("No reminders on this day.")).toBeVisible();
@@ -97,27 +96,93 @@ test("left open overnight, the countdown moves on", async ({ page, person }) => 
   await expect(page.getByText("Amma — in 3 days")).toBeVisible();
 });
 
-// Reported in v1.5.1 and not fixed there.
-test("KNOWN BUG: left open overnight, yesterday is still selected", async ({ page, person }) => {
-  await person.has(birthday("Amma", 12, 1));
-  await page.goto("/calendar");
-  await expect(page.getByText("January 11, 2027")).toBeVisible();
-  await page.clock.setFixedTime("2027-01-12T07:00:00+05:30");
+// Leaves the calendar open until another moment, then comes back to it.
+async function comeBackAt(page, moment) {
+  await page.clock.setFixedTime(moment);
   await page.evaluate(() => window.dispatchEvent(new Event("focus")));
-  await expect(page.getByText("Amma — today!")).toBeVisible();
-  await knownBug(() =>
-    expect(page.getByText("January 12, 2027")).toBeVisible({ timeout: 2_000 }),
-  );
-  await expect(page.getByText("January 11, 2027")).toBeVisible();
+}
+
+for (const [change, before, after, month, selected] of [
+  ["day", "2027-01-11T22:00", "2027-01-12T07:00", "January 2027", "January 12, 2027"],
+  ["month", "2027-01-31T22:00", "2027-02-01T07:00", "February 2027", "February 1, 2027"],
+  ["year", "2026-12-31T22:00", "2027-01-01T07:00", "January 2027", "January 1, 2027"],
+]) {
+  test(`left open into a new ${change}, the new day is selected`, async ({ page, person }) => {
+    await person.has(birthday("Amma", 12, 1), birthday("Appa", 1, 2), birthday("Mama", 1, 1));
+    await page.clock.setFixedTime(`${before}:00+05:30`);
+    await page.goto("/calendar");
+    await expect(page.getByText(/ — in 1 day$/)).toBeVisible();
+    await comeBackAt(page, `${after}:00+05:30`);
+    await expect(page.getByText(/ — today!$/)).toBeVisible();
+    await expect(page.getByText(month, { exact: true })).toBeVisible();
+    await expect(page.getByText(selected)).toBeVisible();
+    await expect(page.getByText(/'s birthday!$/)).toBeVisible();
+    await expect(button(page, "↩ Today")).toHaveCount(0);
+  });
+}
+
+test("left open overnight, a date or month the user picked stays", async ({ page, person }) => {
+  await person.has(birthday("Amma", 20, 1));
+  await page.goto("/calendar");
+  await day(page, 15).click();
+  await comeBackAt(page, "2027-01-12T07:00:00+05:30");
+  await expect(page.getByText("Amma — in 8 days")).toBeVisible();
+  await expect(page.getByText("January 15, 2027")).toBeVisible();
+
+  // The same day number, but in another month.
+  await button(page, "↩ Today").click();
+  await expect(page.getByText("January 12, 2027")).toBeVisible();
+  await button(page, "›").click();
+  await comeBackAt(page, "2027-01-13T07:00:00+05:30");
+  await expect(page.getByText("Amma — in 7 days")).toBeVisible();
+  await expect(page.getByText("February 12, 2027")).toBeVisible();
+
+  // No day selected at all.
+  await button(page, "↩ Today").click();
+  await day(page, 13).click();
+  await comeBackAt(page, "2027-01-14T07:00:00+05:30");
+  await expect(page.getByText("Amma — in 6 days")).toBeVisible();
+  await expect(page.getByText(/^January \d+, 2027$/)).toHaveCount(0);
 });
 
-test("KNOWN BUG: late December isn't called Margazhi", async ({ page, person }) => {
+test("both Tamil months of every month fit on a small phone", async ({ page, person }) => {
   expect(person.uid).toBeTruthy();
-  await page.clock.setFixedTime("2027-12-25T10:00:00+05:30");
+  await page.setViewportSize({ width: 320, height: 640 });
   await page.goto("/calendar");
-  await expect(page.getByText("December 2027", { exact: true })).toBeVisible();
-  await knownBug(() =>
-    expect(page.getByText("மார்கழி மாதம்")).toBeVisible({ timeout: 2_000 }),
+  const boxOf = (locator) => locator.boundingBox();
+  const names = [];
+  for (let i = 0; i < 12; i++) {
+    const tamil = page.getByText(/ மாதம்$/);
+    names.push(await tamil.textContent());
+    await expectToFit(page);
+    const english = await boxOf(page.getByText(/^[A-Z][a-z]+ 2027$/));
+    const lines = await tamil.evaluate((e) => {
+      const text = document.createRange();
+      text.selectNodeContents(e);
+      return new Set([...text.getClientRects()].map((r) => Math.round(r.top))).size;
+    });
+    expect(lines, "Tamil heading is on one line").toBe(1);
+    expect(english.height, "English heading is on one line").toBeLessThan(35);
+    if (i > 0) {
+      const today = await boxOf(button(page, "↩ Today"));
+      expect(today.x).toBeGreaterThanOrEqual(english.x + english.width);
+      expect((await boxOf(tamil)).y).toBeGreaterThanOrEqual(today.y + today.height);
+    }
+    await button(page, "›").click();
+  }
+  expect(names[0]).toBe("மார்கழி – தை மாதம்");
+  expect(names[5]).toBe("வைகாசி – ஆனி மாதம்");
+  expect(names[11]).toBe("கார்த்திகை – மார்கழி மாதம்");
+});
+
+test("no age is shown for an old birth year of 90", async ({ page, person }) => {
+  await person.has(
+    birthday("Mama", 15, 1, { year: 90 }),
+    birthday("Wedding", 15, 1, { year: 90, occasion: "anniversary" }),
   );
-  await expect(page.getByText("கார்த்திகை மாதம்")).toBeVisible();
+  await page.goto("/calendar");
+  await day(page, 15).click();
+  await expect(page.getByText("Birthday", { exact: true })).toBeVisible();
+  await expect(page.getByText("Anniversary", { exact: true })).toBeVisible();
+  await expect(page.getByText(/turning|years/)).toHaveCount(0);
 });
