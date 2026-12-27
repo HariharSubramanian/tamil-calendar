@@ -2,6 +2,21 @@
 
 All notable changes to this project are documented here.
 
+## [1.4.4] — 2026-12-27
+
+### Fixed
+
+Without a connection
+
+- The reminders list and the calendar show an error instead of looking empty
+- Adding, editing or deleting a reminder, and changing the email switch, show "Please check your connection and try again" instead of waiting without a message
+- A change that failed is no longer sent later by itself, and trying again can't add the same reminder twice
+- What you typed stays in the form when a save fails
+
+Display
+
+- The Delete button shows "Deleting…" while it works, and a failed delete always shows its error under the right reminder
+
 ## [1.4.3] — 2026-12-27
 
 ### Added

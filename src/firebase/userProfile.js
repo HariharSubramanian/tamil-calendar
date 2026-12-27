@@ -20,6 +20,7 @@ import {
   getDoc,
   setDoc,
   updateDoc,
+  runTransaction,
   serverTimestamp,
 } from "firebase/firestore";
 import { db } from "./config";
@@ -104,11 +105,16 @@ export async function getUserProfile(uid) {
 // setNotifyByEmail — called when the user flips the toggle (Step 7).
 // Boolean() guards against a handler passing a string or undefined, which
 // would store a non-boolean and break the Phase 2 query.
+//
+// A transaction, because it fails without a connection. updateDoc would wait
+// silently and could still send the change later.
 // ---------------------------------------------------------------------------
 export async function setNotifyByEmail(uid, enabled) {
   if (!uid) return;
-  await updateDoc(profileRef(uid), {
-    notifyByEmail: Boolean(enabled),
-    updatedAt: serverTimestamp(),
+  await runTransaction(db, async (transaction) => {
+    transaction.update(profileRef(uid), {
+      notifyByEmail: Boolean(enabled),
+      updatedAt: serverTimestamp(),
+    });
   });
 }
