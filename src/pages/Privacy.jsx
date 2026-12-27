@@ -25,7 +25,7 @@ const ENGLISH = {
     ],
     [
       "Deleting",
-      "Use “Delete my account” in Settings. Email copies can stay for about a month longer, and backups for about a week. Google may take up to 180 days to clear its sign-in records. Emails in your inbox stay until you delete them.",
+      "Use “Delete my account” in Settings. Email copies can stay for about a month longer, and backups for up to two weeks. Google may take up to 180 days to clear its sign-in records. Emails in your inbox stay until you delete them.",
     ],
   ],
 };
@@ -47,7 +47,7 @@ const TAMIL = {
     ],
     [
       "அழித்தல்",
-      "அமைப்புகள் (Settings) பக்கத்தில் “Delete my account” என்பதைப் பயன்படுத்துங்கள். மின்னஞ்சல் நகல்கள் மேலும் சுமார் ஒரு மாதமும், காப்புப் பிரதிகள் சுமார் ஒரு வாரமும் இருக்கலாம். Google தனது உள்நுழைவுப் பதிவுகளை அழிக்க 180 நாட்கள் வரை ஆகலாம். உங்கள் இன்பாக்ஸில் உள்ள மின்னஞ்சல்கள், நீங்கள் அழிக்கும் வரை இருக்கும்.",
+      "அமைப்புகள் (Settings) பக்கத்தில் “Delete my account” என்பதைப் பயன்படுத்துங்கள். கணக்கை அழித்த பிறகும், மின்னஞ்சல் நகல்கள் சுமார் ஒரு மாதமும், காப்புப் பிரதிகள் அதிகபட்சம் இரண்டு வாரங்களும் இருக்கலாம். Google தனது உள்நுழைவுப் பதிவுகளை அழிக்க 180 நாட்கள் வரை ஆகலாம். உங்கள் இன்பாக்ஸில் உள்ள மின்னஞ்சல்கள், நீங்கள் அழிக்கும் வரை இருக்கும்.",
     ],
   ],
 };

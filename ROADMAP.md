@@ -50,7 +50,12 @@ v1.4.0 was released 5 September 2026 and verified end to end on 6 September: the
 
 Small, mostly non-feature work that should clear before the next release.
 
-**Before v1.5.3 is merged: switch on the one-month limit for email copies**, in Firebase (the `mail` collection) and in Brevo. The privacy page promises that our copies are cleared after about a month.
+~~**Before v1.5.3 is merged: switch on the one-month limit for email copies.**~~ Done on 27 December 2026. The privacy page depends on these settings, so change its text if they change:
+
+- Firestore: TTL policy on `mail`, field `delivery.startTime`, offset 30 days.
+- Brevo: logs kept for 1 month, previews never stored.
+- Point-in-time recovery: 7 days.
+- Backups: daily (kept 7 days) and Sunday (kept 14 days).
 
 **CI deploy for Cloud Functions and Firestore rules.** Not scheduled yet. GitHub Actions currently deploys Hosting only. Functions and Firestore rules are deployed by hand, and `firebase deploy` reads the `functions/` folder on disk rather than the repo, which is how two orphaned functions came to exist (`runDigestNow`, a temporary HTTP trigger, deleted 6 September 2026; `dailyReminderEmails`, now paused — see Optional / whenever). The goal is that **no part of the app requires a manual deploy** — merging to `main` ships Hosting, Functions and Firestore rules.
 
@@ -117,6 +122,8 @@ Save a wish with a reminder, and send it with a **Send wish** button by WhatsApp
 ## v1.6.1 — wish emails
 
 Details still to be decided. Fix the "flying west" email bug at the same time (see Immediate items).
+
+**Deadline:** Firebase Extensions shuts down on 31 March 2027, so replace the Trigger Email extension before then.
 
 ---
 

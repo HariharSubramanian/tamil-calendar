@@ -232,6 +232,10 @@ Two writes could bring data back: creating a profile at sign-in, and adding a re
 The Firebase Trigger Email extension's queue. The digest function writes
 `{ to, message: { subject, text, html } }`; the extension delivers it.
 
+Old copies are cleared automatically: a Firestore TTL policy deletes each email about
+30 days after its `delivery.startTime`, which the extension fills in. Brevo keeps its logs
+for one month and never stores previews. Both are set in their consoles, not in this repo.
+
 There is **no `active` field** anywhere in the model.
 
 ---
