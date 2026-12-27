@@ -128,13 +128,12 @@ export default function LoginPage() {
           <p
             style={{
               fontSize: "13.5px",
-              color: "#777",
+              color: COLORS.textMuted,
               marginTop: "10px",
               lineHeight: 1.5,
             }}
           >
-            பிறந்தநாள், நட்சத்திர பிறந்தநாள் & ஆண்டு விழா நினைவூட்டல்கள் —
-            ஒவ்வொரு ஆண்டும்.
+            பிறந்தநாள், நட்சத்திர பிறந்தநாள் & ஆண்டு விழா நினைவூட்டல்கள் — ஒவ்வொரு ஆண்டும்.
             <br />
             Never miss a date of birth, a star birthday or an anniversary, year
             after year.
@@ -182,7 +181,7 @@ export default function LoginPage() {
                 <div
                   style={{
                     fontSize: "11.5px",
-                    color: "#888",
+                    color: COLORS.textMuted,
                     marginTop: "3px",
                     lineHeight: 1.4,
                   }}
@@ -221,7 +220,7 @@ export default function LoginPage() {
         <p
           style={{
             fontSize: "11.5px",
-            color: "#aaa",
+            color: COLORS.textMuted,
             textAlign: "center",
             marginTop: "10px",
           }}
@@ -250,7 +249,7 @@ export default function LoginPage() {
               fontSize: "13px",
               color: COLORS.primaryDark,
               textDecoration: "underline",
-              padding: "10px",
+              padding: "13px 10px",
             }}
           >
             Your privacy · <span lang="ta">உங்கள் தனியுரிமை</span>

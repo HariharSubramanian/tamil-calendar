@@ -2,6 +2,8 @@ import {
   birthday,
   button,
   card,
+  confirmDelete,
+  deleteButton,
   expect,
   expectToFit,
   openList,
@@ -30,8 +32,9 @@ test("reminders are in date order, with the right words for each type", async ({
     "Next year or later",
   ]);
   const names = await page
-    .getByTitle("Edit")
-    .locator("xpath=ancestor::div[2]/div[1]/div[1]/span[1]")
+    .getByRole("listitem")
+    .getByRole("link")
+    .locator("xpath=./span[1]/span[1]")
     .allTextContents();
   expect(names).toEqual(["Today", "Amma", "Thatha", "Wedding", "Paati", "New year"]);
 
@@ -85,14 +88,14 @@ test("opening the list corrects wrong email dates", async ({ page, person }) => 
 test("deleting asks first, and removes only that reminder", async ({ page, person }) => {
   await person.has(birthday("Amma", 15, 1), birthday("Appa", 16, 1));
   await openList(page);
-  await card(page, "Amma").getByTitle("Delete").click();
+  await deleteButton(page, "Amma").click();
   await expect(page.getByText("Delete “Amma”? This can’t be undone.")).toBeVisible();
   await button(page, "Cancel").click();
   await expect(page.getByText(/can’t be undone/)).toHaveCount(0);
   expect(await person.saved()).toHaveLength(2);
 
-  await card(page, "Amma").getByTitle("Delete").click();
-  await card(page, "Amma").getByText("Delete", { exact: true }).click();
+  await deleteButton(page, "Amma").click();
+  await confirmDelete(page).click();
   await expect(card(page, "Amma")).toHaveCount(0);
   await expect(card(page, "Appa")).toBeVisible();
   expect((await person.saved()).map((r) => r.label)).toEqual(["Appa"]);

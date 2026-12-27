@@ -27,9 +27,10 @@ falls that day. Built for personal and family use.
     second or both. The default is the second.
   - If the Sun changes sign after sunset, the Tamil month starts the next day.
 - **Reminders-only calendar** — month grid marking days that have a reminder, with
-  both Tamil months of the month shown, and an "upcoming" banner.
+  both Tamil months of the month shown. Phones show the next reminder above it; laptops
+  show names on the dates, and the chosen day and the next three reminders beside it.
 - **Reminders list** — split into "Upcoming this year" and "Next year or
-  later", each with an "in N days" countdown; tap a row to jump the calendar to that date.
+  later", each with an "in N days" countdown; tap a reminder to jump the calendar to that date.
 - **Daily email digest** — one email at 06:00 in each user's own time zone, listing
   that day's reminders. Email can be switched off for one reminder on its form, or for
   the whole account in Settings. See [functions/README.md](functions/README.md).
@@ -46,7 +47,7 @@ falls that day. Built for personal and family use.
 | ---------- | -------------------------------------------------------------------------------------------- |
 | UI         | React 19, React Router 7 (`BrowserRouter`)                                                   |
 | Build      | Vite 8, `@vitejs/plugin-react`                                                               |
-| Styling    | Tailwind CSS 4 (`@tailwindcss/vite`), plus inline styles and a central `src/theme/colors.js` |
+| Styling    | Tailwind CSS 4, layout in `src/index.css`, inline styles, colours in `src/theme/colors.js`   |
 | Icons      | `lucide-react`                                                                               |
 | Panchangam | `@ishubhamx/panchangam-js` (Sankranti + sunrise nakshatra, anchored to Chennai)              |
 | Backend    | Firebase — Auth (Google), Cloud Firestore, Hosting, Cloud Functions (v2)                     |
@@ -148,9 +149,21 @@ All app routes are defined in `src/main.jsx`. Everything except `/` and `/privac
 | `/calendar`       | `CalendarPage`  | Reminders-only month calendar.                                                       |
 | `/reminders/add`  | `AddReminder`   | Add a reminder. `?edit=<id>` reuses the same form to edit.                           |
 | `/reminders/list` | `RemindersList` | All reminders, sorted by next occurrence.                                            |
-| `/settings`       | `Settings`      | Main email switch, reminders with email off, and "Delete my account".                |
+| `/settings`       | `Settings`      | Main email switch, reminders with email off, "Sign out" and "Delete my account".     |
 | `/privacy`        | `Privacy`       | What is saved and who can see it, in English and Tamil. Opens without signing in.    |
 | `*`               | —               | Redirects to `/`.                                                                    |
+
+### Phone and laptop layouts
+
+There is one app and one set of pages. `src/index.css` alone decides the layout, by the
+width of the window: one column below 900px (up to 640px wide), and the laptop layout from
+900px (up to 1180px wide; the form, Settings and Privacy stay at 640px).
+
+- `src/components/Layout.jsx` puts the menu around every page of a signed-in user. It is
+  fixed at the bottom below 900px, and hidden there while the form is open.
+- `src/components/Page.jsx` is the middle of a page, and `Button.jsx` every ordinary button.
+- `tests/screens/layout.spec.js` checks every page at five widths: nothing cut off, text
+  contrast of 4.5:1, form borders of 3:1, and everything you can tap at least 44px high.
 
 > `src/App.jsx` / `src/App.css` and `src/assets/*.svg` are leftovers from the
 > Vite starter and are not imported anywhere.

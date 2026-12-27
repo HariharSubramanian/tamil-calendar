@@ -27,7 +27,7 @@ export default function SwitchRow({
       style={{
         width: "100%",
         minHeight: "44px",
-        border: `1px solid ${COLORS.borderSoft}`,
+        border: `1px solid ${COLORS.borderForm}`,
         borderRadius: "10px",
         padding: "14px",
         display: "flex",
@@ -42,7 +42,7 @@ export default function SwitchRow({
       <span style={{ flex: 1 }}>
         <span
           id={`${id}-label`}
-          style={{ display: "block", fontSize: "14px", fontWeight: 500 }}
+          style={{ display: "block", fontSize: "15px", fontWeight: 500 }}
         >
           {label}
         </span>
@@ -51,9 +51,10 @@ export default function SwitchRow({
             id={`${id}-description`}
             style={{
               display: "block",
-              fontSize: "12px",
+              fontSize: "13px",
               color: COLORS.textMuted,
               marginTop: "3px",
+              overflowWrap: "anywhere", // a long email address
             }}
           >
             {description}

@@ -56,7 +56,7 @@ export async function signIn(page, id) {
   await expect(button(page, "Sign in with Google")).toBeVisible();
   const google = { sub: id, email, name: "Meena", email_verified: true };
   const uid = await page.evaluate((g) => window.signInForTest(g), google);
-  await expect(button(page, "View all")).toBeVisible();
+  await expect(menuLink(page, "Reminders")).toBeVisible();
   // The app writes the profile in the background after signing in.
   await expect.poll(() => readDocument(`users/${uid}`)).not.toBeNull();
   return {
@@ -99,6 +99,12 @@ export const star = (label, tamilMonth, tamilStar, more = {}) => ({
 export const button = (page, name) =>
   page.getByRole("button", { name, exact: true });
 
+// One of the three links in the menu. "+ Add" is a link too: in the menu on a
+// laptop, and on the page on a phone. Only one of the two is ever shown.
+export const menuLink = (page, name) =>
+  page.getByRole("navigation", { name: "Menu" }).getByRole("link", { name, exact: true });
+export const addLink = (page) => page.getByRole("link", { name: "+ Add", exact: true });
+
 // The box or list that follows a label on the form.
 export const field = (page, label) =>
   page
@@ -113,13 +119,17 @@ export const emailSwitch = (page, name = "Email me on the day") =>
 // One reminder in the list, found by its name.
 export const card = (page, label) =>
   page
-    .getByTitle("Edit")
-    .locator("xpath=ancestor::div[3]")
+    .getByRole("listitem")
     .filter({ has: page.getByText(label, { exact: true }) });
+// The buttons on a card. Their full names are "Edit Amma" and "Delete Amma"; the
+// button that confirms the deletion is just "Delete".
+export const editButton = (page, label) => button(page, `Edit ${label}`);
+export const deleteButton = (page, label) => button(page, `Delete ${label}`);
+export const confirmDelete = (page) => button(page, "Delete");
 
 export async function openList(page) {
   await page.goto("/reminders/list");
-  await expect(page.getByRole("heading", { name: "All Reminders" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Reminders", exact: true })).toBeVisible();
 }
 
 // Nothing may stick out sideways, on a phone or a computer.

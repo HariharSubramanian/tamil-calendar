@@ -5,6 +5,7 @@
 // ===========================================================================
 
 import { useState, useEffect } from "react";
+import Button from "./Button";
 import { COLORS } from "../theme/colors";
 
 export default function LoadingScreen({
@@ -47,22 +48,12 @@ export default function LoadingScreen({
           This is taking longer than usual. Please check your connection and try
           again.
         </div>
-        <button
+        <Button
+          kind="main"
           onClick={() => (onRetry ? onRetry() : window.location.reload())}
-          style={{
-            marginTop: "4px",
-            fontSize: "14px",
-            background: COLORS.primary,
-            color: "#fff",
-            border: "none",
-            borderRadius: "10px",
-            padding: "10px 24px",
-            cursor: "pointer",
-            fontWeight: 600,
-          }}
         >
           ↻ Retry
-        </button>
+        </Button>
       </div>
     );
   }

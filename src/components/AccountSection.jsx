@@ -12,28 +12,8 @@ import { Link } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 import { confirmWithGoogle } from "../firebase/confirmWithGoogle";
 import { deleteAccount, isAlreadyDeleted } from "../firebase/deleteAccount";
+import Button from "./Button";
 import { COLORS } from "../theme/colors";
-
-const button = {
-  minHeight: "44px",
-  fontSize: "14px",
-  fontWeight: 600,
-  borderRadius: "10px",
-  padding: "10px 16px",
-  cursor: "pointer",
-};
-const filledBlue = {
-  ...button,
-  background: COLORS.primary,
-  color: COLORS.white,
-  border: `1px solid ${COLORS.primary}`,
-};
-const redOutline = {
-  ...button,
-  background: COLORS.white,
-  color: COLORS.danger,
-  border: `1px solid ${COLORS.danger}`,
-};
 
 // `nothingDeleted` is false once a deletion has started and failed partway.
 function signInMessage(code, email, nothingDeleted) {
@@ -115,14 +95,7 @@ export default function AccountSection() {
   }
 
   return (
-    <div
-      style={{
-        maxWidth: "480px",
-        margin: "0 auto",
-        padding: "0 16px 24px",
-        fontFamily: "Noto Sans Tamil, system-ui, sans-serif",
-      }}
-    >
+    <>
       <div
         style={{
           borderTop: `1px solid ${COLORS.border}`,
@@ -140,14 +113,14 @@ export default function AccountSection() {
             fontSize: "14px",
             color: COLORS.primaryDark,
             textDecoration: "underline",
-            padding: "10px 0",
+            padding: "12px 0",
           }}
         >
           Your privacy
         </Link>
-        <button onClick={() => setStep("warning")} style={redOutline}>
+        <Button kind="danger" onClick={() => setStep("warning")}>
           Delete my account
-        </button>
+        </Button>
       </div>
 
       <dialog
@@ -214,17 +187,17 @@ export default function AccountSection() {
             </p>
           ) : (
             <>
-              <button onClick={close} style={filledBlue}>
+              <Button kind="main" onClick={close}>
                 {step === "failed" ? "Close" : "Cancel"}
-              </button>
+              </Button>
               {step === "failed" ? (
-                <button onClick={finishDeleting} style={redOutline}>
+                <Button kind="danger" onClick={finishDeleting}>
                   Try again
-                </button>
+                </Button>
               ) : (
-                <button onClick={signInAndDelete} style={redOutline}>
+                <Button kind="danger" onClick={signInAndDelete}>
                   Sign in and delete
-                </button>
+                </Button>
               )}
             </>
           )}
@@ -238,6 +211,6 @@ export default function AccountSection() {
           </p>
         )}
       </dialog>
-    </div>
+    </>
   );
 }

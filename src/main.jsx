@@ -2,6 +2,7 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider, useAuth } from "./contexts/AuthContext";
+import Layout from "./components/Layout";
 import LoginPage from "./pages/LoginPage";
 import CalendarPage from "./pages/CalendarPage";
 import AddReminder from "./pages/AddReminder";
@@ -17,7 +18,7 @@ function PrivateRoute({ children }) {
 
 function AppRoutes() {
   const { user } = useAuth();
-  return (
+  const routes = (
     <Routes>
       <Route
         path="/"
@@ -59,6 +60,7 @@ function AppRoutes() {
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
+  return user ? <Layout>{routes}</Layout> : routes;
 }
 
 ReactDOM.createRoot(document.getElementById("root")).render(

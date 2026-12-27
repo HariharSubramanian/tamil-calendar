@@ -5,7 +5,7 @@
 // On success -> /reminders/list.
 // ===========================================================================
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useId, useRef } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 import { NAKSHATRAS, NAK_TAMIL_TO_SCRIPT } from "../data/nakshatras";
@@ -24,22 +24,24 @@ import {
   isValidDayMonth,
   yearProblem,
 } from "../utils/reminderDates";
-import SignOutButton from "../components/SignOutButton";
+import Button from "../components/Button";
 import LoadError from "../components/LoadError";
+import Page from "../components/Page";
 import SwitchRow from "../components/SwitchRow";
 import { COLORS } from "../theme/colors";
 
 const input = {
   width: "100%",
+  minHeight: "46px",
   padding: "10px 12px",
-  fontSize: "14px",
+  fontSize: "16px", // an iPhone zooms in on anything smaller
   borderRadius: "8px",
-  border: "1px solid #ddd",
+  border: `1px solid ${COLORS.borderForm}`,
+  background: COLORS.white,
   marginTop: "4px",
-  fontFamily: "Noto Sans Tamil, system-ui, sans-serif",
 };
 const label = {
-  fontSize: "13px",
+  fontSize: "14px",
   fontWeight: 500,
   color: "#444",
   marginTop: "12px",
@@ -79,11 +81,44 @@ function dateProblem({ day, month, year, occasion }) {
   return year == null ? "" : yearProblem({ day, month, year, occasion });
 }
 
+// A label linked to its box: `children` receives the id the box must have.
+function Field({ text, style, children }) {
+  const id = useId();
+  return (
+    <div style={style}>
+      <label htmlFor={id} style={label}>
+        {text}
+      </label>
+      {children(id)}
+    </div>
+  );
+}
+
+// A heading for a row of "pick one" buttons.
+function Choices({ text, children }) {
+  const id = useId();
+  return (
+    <div role="group" aria-labelledby={id}>
+      <div id={id} style={label}>
+        {text}
+      </div>
+      <div style={{ display: "flex", gap: "8px", marginTop: "4px" }}>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+// The key empties the form when "+ Add" in the laptop menu is used while editing.
 export default function AddReminder() {
-  const { user } = useAuth();
-  const navigate = useNavigate();
   const [params] = useSearchParams();
   const editId = params.get("edit");
+  return <ReminderForm key={editId} editId={editId} />;
+}
+
+function ReminderForm({ editId }) {
+  const { user } = useAuth();
+  const navigate = useNavigate();
 
   const [type, setType] = useState("dob");
   const [occasion, setOccasion] = useState("birthday");
@@ -211,213 +246,226 @@ export default function AddReminder() {
     }
   }
 
-  const typeBtn = (val, text) => (
-    <button
-      onClick={() => setType(val)}
-      disabled={!!editId}
-      style={{
-        flex: 1,
-        padding: "10px",
-        fontSize: "13px",
-        fontWeight: 500,
-        cursor: editId ? "not-allowed" : "pointer",
-        border: type === val ? `2px solid ${COLORS.primary}` : "1px solid #ddd",
-        background: type === val ? COLORS.primaryBg : "#fff",
-        color: type === val ? COLORS.primary : "#666",
-        borderRadius: "8px",
-        opacity: editId && type !== val ? 0.5 : 1,
-      }}
-    >
-      {text}
-    </button>
+  // One button in a "pick one" row. `locked`: the kind can't change on an edit.
+  const choiceBtn =
+    (chosen, choose, color, background, locked) => (val, text) => (
+      <button
+        type="button"
+        key={val}
+        onClick={() => choose(val)}
+        aria-pressed={chosen === val}
+        disabled={locked}
+        style={{
+          flex: 1,
+          minHeight: "46px",
+          padding: "8px",
+          fontSize: "14px",
+          fontWeight: 500,
+          cursor: locked ? "not-allowed" : "pointer",
+          opacity: locked && chosen !== val ? 0.5 : 1,
+          border:
+            chosen === val
+              ? `2px solid ${color}`
+              : `1px solid ${COLORS.borderForm}`,
+          background: chosen === val ? background : COLORS.white,
+          color: chosen === val ? color : COLORS.textMuted,
+          borderRadius: "8px",
+        }}
+      >
+        {text}
+      </button>
+    );
+  const typeBtn = choiceBtn(
+    type,
+    setType,
+    COLORS.primary,
+    COLORS.primaryBg,
+    !!editId,
   );
-
-  // One button in a "pick one" row: Occasion, and which star date to use.
-  const choiceBtn = (chosen, choose) => (val, text) => (
-    <button
-      key={val}
-      onClick={() => choose(val)}
-      aria-pressed={chosen === val}
-      style={{
-        flex: 1,
-        padding: "8px",
-        fontSize: "12.5px",
-        fontWeight: 500,
-        cursor: "pointer",
-        border: chosen === val ? `2px solid ${COLORS.navy}` : "1px solid #ddd",
-        background: chosen === val ? COLORS.navyBg : "#fff",
-        color: chosen === val ? COLORS.navy : "#666",
-        borderRadius: "8px",
-      }}
-    >
-      {text}
-    </button>
+  const occBtn = choiceBtn(occasion, setOccasion, COLORS.navy, COLORS.navyBg);
+  const repeatBtn = choiceBtn(
+    starRepeat,
+    setStarRepeat,
+    COLORS.navy,
+    COLORS.navyBg,
   );
-  const occBtn = choiceBtn(occasion, setOccasion);
-  const repeatBtn = choiceBtn(starRepeat, setStarRepeat);
 
   // No form without the saved reminder: saving a blank one would replace it.
   if (loadError) {
     return (
-      <LoadError
-        message={loadError}
-        onClose={() => navigate("/reminders/list")}
-      />
+      <Page>
+        <LoadError
+          message={loadError}
+          onClose={() => navigate("/reminders/list")}
+        />
+      </Page>
     );
   }
 
-  return (
-    <div
-      style={{
-        maxWidth: "480px",
-        margin: "0 auto",
-        padding: "16px",
-        fontFamily: "Noto Sans Tamil, system-ui, sans-serif",
-      }}
-    >
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          marginBottom: "12px",
-        }}
-      >
-        <button
-          onClick={() => navigate(editId ? "/reminders/list" : "/calendar")}
-          style={{
-            fontSize: "14px",
-            border: "1px solid #ddd",
-            borderRadius: "8px",
-            padding: "6px 12px",
-            cursor: "pointer",
-            background: "none",
-          }}
-        >
-          ✕ Close
-        </button>
-        <SignOutButton />
-      </div>
+  const note = {
+    fontSize: "13px",
+    color: COLORS.textMuted,
+    marginTop: "6px",
+  };
 
-      <h2 style={{ fontSize: "18px", fontWeight: 500, marginBottom: "12px" }}>
+  return (
+    <Page>
+      <Button
+        onClick={() => navigate(editId ? "/reminders/list" : "/calendar")}
+      >
+        ✕ Close
+      </Button>
+
+      <h2 style={{ fontSize: "20px", fontWeight: 600, margin: "12px 0" }}>
         {editId ? "Edit Reminder" : "Add a Reminder"}
       </h2>
 
       {loading ? (
-        <p style={{ fontSize: "13px", color: "#888" }}>Loading…</p>
+        <p style={note}>Loading…</p>
       ) : (
         <>
-          <div style={{ display: "flex", gap: "8px" }}>
+          <div
+            role="group"
+            aria-label="Kind of reminder"
+            style={{ display: "flex", gap: "8px" }}
+          >
             {typeBtn("dob", "Date / Anniversary")}
             {typeBtn("tamil", "Tamil (Star) Birthday")}
           </div>
 
-          <label style={label}>Name / Label</label>
-          <input
-            style={input}
-            value={label_}
-            onChange={(e) => setLabel(e.target.value)}
-            placeholder={
-              type === "dob" ? "e.g. Amma / Wedding Day" : "e.g. Amma"
-            }
-          />
+          <Field text="Name / Label">
+            {(id) => (
+              <input
+                id={id}
+                style={input}
+                value={label_}
+                onChange={(e) => setLabel(e.target.value)}
+                placeholder={
+                  type === "dob" ? "e.g. Amma / Wedding Day" : "e.g. Amma"
+                }
+              />
+            )}
+          </Field>
 
           {type === "dob" ? (
             <>
-              <label style={label}>Occasion</label>
-              <div style={{ display: "flex", gap: "8px" }}>
+              <Choices text="Occasion">
                 {occBtn("birthday", "🎂 Birthday")}
                 {occBtn("anniversary", "💍 Anniversary")}
+              </Choices>
+
+              <div style={{ display: "flex", gap: "8px", alignItems: "end" }}>
+                <Field text="Day (required)" style={{ flex: 1, minWidth: 0 }}>
+                  {(id) => (
+                    <input
+                      id={id}
+                      style={input}
+                      type="number"
+                      min="1"
+                      max="31"
+                      value={day}
+                      onChange={(e) => setDay(e.target.value)}
+                      placeholder="Day"
+                    />
+                  )}
+                </Field>
+                <Field text="Month (required)" style={{ flex: 2, minWidth: 0 }}>
+                  {(id) => (
+                    <select
+                      id={id}
+                      style={input}
+                      value={month}
+                      onChange={(e) => setMonth(e.target.value)}
+                    >
+                      {MONTHS_EN.map((mn, i) => (
+                        <option key={mn} value={i + 1}>
+                          {mn}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                </Field>
               </div>
 
-              <label style={label}>Day & Month (required)</label>
-              <div style={{ display: "flex", gap: "8px" }}>
-                <input
-                  style={{ ...input, flex: 1 }}
-                  type="number"
-                  min="1"
-                  max="31"
-                  value={day}
-                  onChange={(e) => setDay(e.target.value)}
-                  placeholder="Day"
-                />
-                <select
-                  style={{ ...input, flex: 2 }}
-                  value={month}
-                  onChange={(e) => setMonth(e.target.value)}
-                >
-                  {MONTHS_EN.map((mn, i) => (
-                    <option key={mn} value={i + 1}>
-                      {mn}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <label style={label}>
-                {occasion === "anniversary"
-                  ? "Year of the event (optional — shows Nth anniversary)"
-                  : "Birth Year (optional — shows age)"}
-              </label>
-              <input
-                style={input}
-                type="number"
-                value={year}
-                onChange={(e) => setYear(e.target.value)}
-                placeholder={
-                  occasion === "anniversary" ? "e.g. 2010" : "e.g. 1990"
+              <Field
+                text={
+                  occasion === "anniversary"
+                    ? "Year of the event (optional — shows Nth anniversary)"
+                    : "Birth Year (optional — shows age)"
                 }
-              />
+              >
+                {(id) => (
+                  <input
+                    id={id}
+                    style={input}
+                    type="number"
+                    value={year}
+                    onChange={(e) => setYear(e.target.value)}
+                    placeholder={
+                      occasion === "anniversary" ? "e.g. 2010" : "e.g. 1990"
+                    }
+                  />
+                )}
+              </Field>
             </>
           ) : (
             <>
-              <label style={label}>Tamil Month (required)</label>
-              <select
-                style={input}
-                value={tamilMonth}
-                onChange={(e) => setTamilMonth(e.target.value)}
-              >
-                {TAMIL_MONTHS.map((mm) => (
-                  <option key={mm.tamil} value={mm.tamil}>
-                    {mm.tamil} / {MONTH_TAMIL_TO_SCRIPT[mm.tamil]}
-                  </option>
-                ))}
-              </select>
-              <label style={label}>Star / Nakshatram (required)</label>
-              <select
-                style={input}
-                value={tamilStar}
-                onChange={(e) => setTamilStar(e.target.value)}
-              >
-                {NAKSHATRAS.map((n) => (
-                  <option key={n.tamil} value={n.tamil}>
-                    {n.tamil} / {NAK_TAMIL_TO_SCRIPT[n.tamil]}
-                  </option>
-                ))}
-              </select>
+              <Field text="Tamil Month (required)">
+                {(id) => (
+                  <select
+                    id={id}
+                    style={input}
+                    value={tamilMonth}
+                    onChange={(e) => setTamilMonth(e.target.value)}
+                  >
+                    {TAMIL_MONTHS.map((mm) => (
+                      <option key={mm.tamil} value={mm.tamil}>
+                        {mm.tamil} / {MONTH_TAMIL_TO_SCRIPT[mm.tamil]}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </Field>
+              <Field text="Star / Nakshatram (required)">
+                {(id) => (
+                  <select
+                    id={id}
+                    style={input}
+                    value={tamilStar}
+                    onChange={(e) => setTamilStar(e.target.value)}
+                  >
+                    {NAKSHATRAS.map((n) => (
+                      <option key={n.tamil} value={n.tamil}>
+                        {n.tamil} / {NAK_TAMIL_TO_SCRIPT[n.tamil]}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </Field>
 
-              <label style={label}>
-                If this star comes twice in the month, remind me on
-              </label>
-              <div style={{ display: "flex", gap: "8px", marginTop: "4px" }}>
+              <Choices text="If this star comes twice in the month, remind me on">
                 {repeatBtn("first", "First date")}
                 {repeatBtn("second", "Second date")}
                 {repeatBtn("both", "Both dates")}
-              </div>
-              <p style={{ fontSize: "12px", color: "#666", marginTop: "6px" }}>
+              </Choices>
+              <p style={note}>
                 Families follow different customs. If you’re not sure, ask your
                 elders.
               </p>
             </>
           )}
 
-          <label style={label}>Alert Message (optional)</label>
-          <input
-            style={input}
-            value={alertMessage}
-            onChange={(e) => setAlertMessage(e.target.value)}
-            placeholder="e.g. Wish Amma!"
-          />
+          <Field text="Alert Message (optional)">
+            {(id) => (
+              <input
+                id={id}
+                style={input}
+                value={alertMessage}
+                onChange={(e) => setAlertMessage(e.target.value)}
+                placeholder="e.g. Wish Amma!"
+              />
+            )}
+          </Field>
 
           <div style={{ marginTop: "16px" }}>
             <SwitchRow
@@ -427,38 +475,33 @@ export default function AddReminder() {
             />
           </div>
           {allEmailOff && (
-            <p style={{ fontSize: "12px", color: "#666", marginTop: "6px" }}>
+            <p style={note}>
               Email reminders are off in Settings, so no emails will be sent.
             </p>
           )}
 
           {error && (
-            <p style={{ color: "#c00", fontSize: "13px", marginTop: "10px" }}>
+            <p
+              style={{
+                color: COLORS.danger,
+                fontSize: "14px",
+                marginTop: "10px",
+              }}
+            >
               {error}
             </p>
           )}
 
-          <button
+          <Button
+            kind="main"
             onClick={handleSave}
             disabled={saving}
-            style={{
-              marginTop: "16px",
-              width: "100%",
-              background: COLORS.primary,
-              color: "#fff",
-              border: "none",
-              padding: "12px",
-              borderRadius: "10px",
-              fontSize: "15px",
-              fontWeight: 500,
-              cursor: saving ? "default" : "pointer",
-              opacity: saving ? 0.6 : 1,
-            }}
+            style={{ width: "100%", marginTop: "16px", fontSize: "16px" }}
           >
             {saving ? "Saving…" : editId ? "Update Reminder" : "Save Reminder"}
-          </button>
+          </Button>
         </>
       )}
-    </div>
+    </Page>
   );
 }

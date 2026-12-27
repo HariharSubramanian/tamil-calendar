@@ -11,6 +11,7 @@ import {
   expect,
   expectToFit,
   field,
+  menuLink,
   openList,
   signIn,
   test,
@@ -87,6 +88,7 @@ test("after deleting, everything is gone and signing in starts empty", async ({ 
   expect(again.uid).not.toBe(person.uid);
   await openList(page);
   await expect(page.getByText(/^No reminders yet/)).toBeVisible();
+  await menuLink(page, "Settings").click();
   await button(page, "Sign out").click();
   await expect(button(page, "Sign in with Google")).toBeVisible();
   await expect(page.getByText(DELETED)).toHaveCount(0);
@@ -198,7 +200,7 @@ test("another tab opened during the deletion brings nothing back", async ({ page
   await third.goto("/calendar"); // would create a new profile
   await button(other, "Save Reminder").click(); // would save a new reminder
   await expect(button(other, "Saving…")).toBeVisible();
-  await expect(button(third, "View all")).toBeVisible();
+  await expect(menuLink(third, "Reminders")).toBeVisible();
   await page.waitForTimeout(2_000);
   goOn();
 
