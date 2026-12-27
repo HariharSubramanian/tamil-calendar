@@ -2,7 +2,7 @@
 
 நினைவூட்டல்கள் — a Tamil calendar and reminders PWA.
 
-Last updated: 26 December 2026
+Last updated: 27 December 2026
 
 ---
 
@@ -17,15 +17,15 @@ Last updated: 26 December 2026
 | v1.4.0  | **Daily email digest.** Scheduled Cloud Function at 06:00 IST sends one email per user listing the reminders falling that day. Delivered via the Firebase Trigger Email extension over Brevo SMTP.                                                                                   |
 | v1.4.1  | **Per-user time zones.** The daily email goes at 06:00 in each user's own time zone, and a reminder added later in the day is still emailed that day.                                                                                                                                |
 | v1.4.2  | **Correct reminder dates.** Fixes to star, 29 February and time zone dates, a choice of date when a star comes twice in a month, protection against overwriting saved reminders, and automatic tests for the date rules.                                                             |
+| v1.4.3  | **Safer releases.** Every pull request runs `npm test` and a build (`.github/workflows/checks.yml`) and must pass before merging. The Hosting deploy uses a fixed Firebase CLI version. No change to the app itself.                                                                 |
 
 v1.4.0 was released 5 September 2026 and verified end to end on 6 September: the scheduled run fired unattended, wrote to the `mail` collection, and the email arrived.
 
 ---
 
-## Done since v1.4.1
+## Done between v1.4.1 and v1.4.2
 
 - **Node 20 → 22 runtime bump.** `functions/package.json` `engines.node` now pins `"22"`. Merged as squash commit `c644797` (PR #10, 8 September 2026) and deployed manually with `firebase deploy --only functions:dailyDigest`. `dailyDigest` is confirmed 2nd gen. This clears the 30 October 2026 Node 20 decommission deadline.
-- **Safer releases.** Every pull request now runs `npm test` and a build (`.github/workflows/checks.yml`), and the Hosting deploy uses a fixed Firebase CLI version.
 
 ---
 
