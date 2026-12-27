@@ -2,6 +2,21 @@
 
 All notable changes to this project are documented here.
 
+## [1.5.0] — 2026-12-27
+
+### Added
+
+- An "Email me on the day" switch on each reminder. It is on for new reminders and for all the ones you already have
+- The reminders list marks a reminder "Email off" when its switch is off
+- Settings lists the reminders that have email off
+- A note on the reminder form when all email is off in Settings
+- Automatic tests for which reminders the daily email includes
+
+### Changed
+
+- The daily email leaves out reminders with email off, and isn't sent when all of that day's reminders are off
+- The email switch in Settings is easier to use: tap anywhere on its row, "On" or "Off" is written out, and the off colour is darker
+
 ## [1.4.4] — 2026-12-27
 
 ### Fixed

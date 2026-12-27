@@ -31,7 +31,8 @@ falls that day. Built for personal and family use.
 - **Reminders list** — split into "Upcoming this year" and "Next year or
   later", each with an "in N days" countdown; tap a row to jump the calendar to that date.
 - **Daily email digest** — one email at 06:00 in each user's own time zone, listing
-  that day's reminders; toggleable per account in Settings. See [functions/README.md](functions/README.md).
+  that day's reminders. Email can be switched off for one reminder on its form, or for
+  the whole account in Settings. See [functions/README.md](functions/README.md).
 - **Installable PWA** — manifest + icons; runs standalone on a phone home screen.
 - **Google sign-in**; the landing page is bilingual (Tamil + English).
 
@@ -50,7 +51,8 @@ falls that day. Built for personal and family use.
 | Email      | Firebase **Trigger Email** extension over Brevo SMTP                                         |
 | Lint       | ESLint 10 (flat config); `dist/` and `functions/` are ignored                                |
 
-Tests for the date rules run with `npm test`, using Node's built-in runner.
+Tests for the date rules and the daily email's reminder filter run with `npm test`,
+using Node's built-in runner.
 
 ---
 
@@ -89,7 +91,7 @@ npm run dev       # Vite dev server
 npm run build     # production build into dist/
 npm run preview   # serve the built dist/ locally
 npm run lint      # ESLint over the app (not functions/)
-npm test          # date-rule tests (Node's built-in test runner)
+npm test          # date-rule and email-filter tests (Node's built-in test runner)
 ```
 
 If a newly added import doesn't take effect, clear Vite's cache and hard-reload —
@@ -114,7 +116,7 @@ All app routes are defined in `src/main.jsx`. Everything except `/` is behind a
 | `/calendar`       | `CalendarPage`  | Reminders-only month calendar.                                                       |
 | `/reminders/add`  | `AddReminder`   | Add a reminder. `?edit=<id>` reuses the same form to edit.                           |
 | `/reminders/list` | `RemindersList` | All reminders, sorted by next occurrence.                                            |
-| `/settings`       | `Settings`      | Account-level email toggle.                                                          |
+| `/settings`       | `Settings`      | Main email switch, and the reminders that have email off.                            |
 | `*`               | —               | Redirects to `/`.                                                                    |
 
 > `src/App.jsx` / `src/App.css` and `src/assets/*.svg` are leftovers from the
@@ -150,6 +152,7 @@ Stores the **definition**, not a fixed date, so it recurs yearly forever.
 | `type`                    | all        | `"dob"` or `"tamil"`                                                                                                                      |
 | `label`                   | all        | name shown in lists and the email                                                                                                         |
 | `alertMessage`            | all        | auto-generated from the label if left blank; an automatic message follows a rename, one the user wrote is kept                            |
+| `emailMe`                 | all        | whether the daily email includes this reminder. Missing means on, so check `!== false`; reminders saved before v1.5.0 have no value       |
 | `occurrences`             | all        | array of up to 5 upcoming ISO dates, computed in the browser (`src/utils/buildOccurrences.js`) and stored so the digest can query by date |
 | `day`, `month`            | `dob`      | 1-based; required                                                                                                                         |
 | `year`                    | `dob`      | optional — drives "age" / "Nth anniversary"                                                                                               |

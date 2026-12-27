@@ -25,6 +25,7 @@ export const COLORS = {
   textFaint: "#999999",
   border: "#E5E7EB",
   borderSoft: "#EEF0F2",
+  switchOff: "#8A8F98", // a switch that is off; dark enough to see on white
   danger: "#C0392B", // delete actions
   dangerBg: "#FFF5F5",
 };

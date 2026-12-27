@@ -5,6 +5,7 @@
 //   dob:   { type:'dob', occasion, label, day, month, year(optional), alertMessage }
 //   tamil: { type:'tamil', label, tamilMonth, tamilStar, starRepeat, alertMessage }
 //          starRepeat: 'first' | 'second' | 'both' (missing = 'second')
+//   both:  { emailMe: true | false } (missing = true, so test `!== false`)
 // We store the DEFINITION (not a fixed date) so it recurs every year forever.
 //
 // Every write is a transaction. Without a connection a transaction fails, so the

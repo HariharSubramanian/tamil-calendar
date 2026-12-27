@@ -6,9 +6,10 @@
 // Wakes at the top of every hour. For each user who has opted into email,
 // once their OWN local clock has passed 06:00, it writes ONE message into the
 // `mail` collection listing the reminders that fall on their local "today"
-// and have not already been mailed today. The Firebase Trigger Email
-// extension watches `mail` and sends via Brevo SMTP — nothing here talks to
-// SMTP.
+// and have not already been mailed today, leaving out any the user has
+// switched off (`emailMe: false`, see emailFilter.js). The Firebase Trigger
+// Email extension watches `mail` and sends via Brevo SMTP — nothing here talks
+// to SMTP.
 //
 // Why hourly, not a single 06:00 run:
 //   - "today" and "06:00" are resolved in each user's stored timezone
@@ -26,6 +27,7 @@ const { onSchedule } = require("firebase-functions/v2/scheduler");
 const { setGlobalOptions } = require("firebase-functions");
 const logger = require("firebase-functions/logger");
 const admin = require("firebase-admin");
+const { remindersToEmail } = require("./emailFilter");
 
 admin.initializeApp();
 const db = admin.firestore();
@@ -203,7 +205,7 @@ async function sendDigests() {
         sentIds = reminders.docs.map((d) => d.id);
       }
 
-      const fresh = reminders.docs.filter((d) => !sentIds.includes(d.id));
+      const fresh = remindersToEmail(reminders.docs, sentIds);
       if (fresh.length === 0) {
         skipped++;
         continue;

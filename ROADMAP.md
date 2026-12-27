@@ -19,6 +19,7 @@ Last updated: 27 December 2026
 | v1.4.2  | **Correct reminder dates.** Fixes to star, 29 February and time zone dates, a choice of date when a star comes twice in a month, protection against overwriting saved reminders, and automatic tests for the date rules.                                                             |
 | v1.4.3  | **Safer releases.** Every pull request runs `npm test` and a build (`.github/workflows/checks.yml`) and must pass before merging. The Hosting deploy uses a fixed Firebase CLI version. No change to the app itself.                                                                 |
 | v1.4.4  | **Offline errors.** Without a connection, the list and calendar no longer look empty, and adding, editing, deleting and the email switch show an error instead of waiting. Trying again never adds a reminder twice.                                                                 |
+| v1.5.0  | **Email switch for each reminder.** Each reminder has its own "Email me on the day" switch, on by default. The daily email leaves out the ones that are off, the list marks them, and Settings lists them.                                                                           |
 
 v1.4.0 was released 5 September 2026 and verified end to end on 6 September: the scheduled run fired unattended, wrote to the `mail` collection, and the email arrived.
 
@@ -82,28 +83,27 @@ Closes gaps in what v1.4.0 shipped.
 
 ---
 
-## v1.5 — per-reminder email opt-in/opt-out
+## v1.6 — saved wish with a Send wish button
 
-The account-level `notifyByEmail` flag stays as the outer gate; a per-reminder flag filters within the digest. Four pieces:
-
-- A boolean on each reminder document. Absent must mean _included_ (`!== false`, not `=== true`) so existing reminders need no migration.
-- A toggle in `AddReminder.jsx` on create and edit, plus a quick action on the reminders list.
-- One filter in `sendDigests()`, applied where today's reminders are read. Silenced reminders are simply left out of the candidate set; with the v1.4.1 `lastNotified.sentIds` model there is no separate "skip without stamping" case to get wrong, because IDs are only recorded once actually mailed.
-- Settings shows which reminders are currently silenced.
-
-Briefly folded into the v1.4.1 scope, then pulled back out into its own release.
+Save a wish with a reminder, and send it with a **Send wish** button by WhatsApp or SMS. Details still to be decided.
 
 ---
 
-## v1.6 — theme switcher
+## v1.7 — theme switcher
 
 Light / dark / system.
 
 ---
 
-## v1.7 — push notifications via FCM
+## v2.0 — Android and iPhone app
 
-The original headline goal: make this a real reminder app rather than an email one. Email was built first as the easier path with universal reach, avoiding the iOS requirement that a PWA be installed before it can receive push. Now sequenced behind the v1.5 per-reminder opt-out and the v1.6 theme switcher.
+Both released together. Details still to be decided.
+
+---
+
+## v2.0 or later — phone notifications via FCM
+
+The original headline goal: make this a real reminder app rather than an email one. Email was built first as the easier path with universal reach, avoiding the iOS requirement that a PWA be installed before it can receive push. The notes below were written for the website; revisit them once the phone app is planned.
 
 Four pieces were needed. Two are now done:
 
@@ -116,7 +116,7 @@ Four pieces were needed. Two are now done:
 
 ---
 
-## v2.0 — dynamic festival calendar
+## Later — dynamic festival calendar
 
 The largest known deferred feature. `festivals.js` was deleted in an earlier release with an explicit plan to rebuild it properly rather than maintain a hardcoded list.
 
@@ -152,7 +152,7 @@ From the HAR performance analysis of 5 September 2026. The app is healthy; perce
 
 **Firestore long-polling.** A Listen/channel request every ~1.5 s indefinitely, each returning 11 bytes. Background chatter and phone battery cost.
 
-**Dead FCM code.** Ships roughly 20 KB and blocks module execution at startup (see v1.7 above).
+**Dead FCM code.** Ships roughly 20 KB and blocks module execution at startup (see phone notifications above).
 
 **Minor waste.** `icon-192.png` fetched 3–4 times; the Tamil font fetched twice.
 
