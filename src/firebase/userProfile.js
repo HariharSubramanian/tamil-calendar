@@ -15,14 +15,15 @@
 // Reminder data is untouched here; reminders.js still owns that.
 // ===========================================================================
 
+import { reload } from "firebase/auth";
 import {
   doc,
   getDoc,
-  setDoc,
   updateDoc,
   runTransaction,
   serverTimestamp,
 } from "firebase/firestore";
+import { whileAccountStays } from "./accountLock";
 import { db } from "./config";
 
 // Written on a user's FIRST sign-in only. Because upsert below reads before
@@ -44,6 +45,20 @@ function detectTimezone() {
 // The path users/{uid} written once rather than in four places.
 function profileRef(uid) {
   return doc(db, "users", uid);
+}
+
+// A profile can also be missing because the account is being deleted, perhaps on
+// another device. reload() fails if the account is gone, and signs this one out,
+// so a page left open can't bring the profile back.
+function createProfile(user, profile) {
+  return whileAccountStays(user.uid, async () => {
+    await reload(user);
+    await runTransaction(db, async (transaction) => {
+      const ref = profileRef(user.uid);
+      const snap = await transaction.get(ref);
+      if (!snap.exists()) transaction.set(ref, profile);
+    });
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -74,7 +89,7 @@ export async function upsertUserProfile(user) {
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     };
-    await setDoc(ref, profile);
+    await createProfile(user, profile);
     return profile;
   }
 

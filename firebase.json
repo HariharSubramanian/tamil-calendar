@@ -33,7 +33,7 @@
         ]
       },
       {
-        "source": "/index.html",
+        "source": "!/assets/**",
         "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
       }
     ],

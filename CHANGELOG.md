@@ -2,6 +2,18 @@
 
 All notable changes to this project are documented here.
 
+## [1.5.3] — 2026-12-27
+
+### Added
+
+- A privacy page in English and Tamil, linked from the sign-in page and Settings. It opens without signing in
+- "Delete my account" at the bottom of Settings. After you confirm with Google, it deletes all your reminders, your profile and your account
+
+### Changed
+
+- New versions of the app arrive the next time a page is opened, instead of up to an hour later
+- A page left open on another tab or device can't save a new reminder for an account that has been deleted
+
 ## [1.5.2] — 2026-12-27
 
 ### Fixed

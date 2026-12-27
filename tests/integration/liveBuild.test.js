@@ -11,8 +11,14 @@ import { DEMO_PROJECT } from "../support/demoProject.js";
 const TEST_ONLY = [
   DEMO_PROJECT,
   "signInForTest",
+  "googleAnswer",
   "not-a-real-key",
   "127.0.0.1", // both emulators
+];
+
+const SWAPPED = [
+  "/src/firebase/config.js",
+  "/src/firebase/confirmWithGoogle.js",
 ];
 
 let folder;
@@ -50,13 +56,13 @@ describe("the live build", () => {
     const { code, files } = await buildWith("vite.config.js");
     for (const text of TEST_ONLY) assert.ok(!code.includes(text), text);
     assert.deepEqual(files.filter((file) => file.includes("/tests/")), []);
-    assert.ok(files.some((file) => file.endsWith("/src/firebase/config.js")));
+    for (const file of SWAPPED) assert.ok(files.some((f) => f.endsWith(file)));
   });
 
   test("the same search finds all of them in the test build", async () => {
     const { code, files } = await buildWith("tests/screens/vite.config.js");
     for (const text of TEST_ONLY) assert.ok(code.includes(text), text);
     assert.ok(files.some((file) => file.includes("/tests/screens/")));
-    assert.ok(!files.some((file) => file.endsWith("/src/firebase/config.js")));
+    for (const file of SWAPPED) assert.ok(!files.some((f) => f.endsWith(file)));
   });
 });

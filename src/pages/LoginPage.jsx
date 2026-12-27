@@ -1,5 +1,7 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { signInWithPopup, GoogleAuthProvider } from "firebase/auth";
+import { useAuth } from "../contexts/AuthContext";
 import { auth } from "../firebase/config";
 import { COLORS } from "../theme/colors";
 
@@ -48,6 +50,7 @@ function GoogleG() {
 }
 
 export default function LoginPage() {
+  const { accountDeleted } = useAuth();
   const [error, setError] = useState("");
   const signIn = async () => {
     try {
@@ -70,6 +73,24 @@ export default function LoginPage() {
       }}
     >
       <div style={{ width: "100%", maxWidth: "420px" }}>
+        {accountDeleted && (
+          <p
+            role="status"
+            style={{
+              background: COLORS.white,
+              border: `1px solid ${COLORS.primary}`,
+              borderRadius: "12px",
+              padding: "12px 14px",
+              marginBottom: "20px",
+              fontSize: "14px",
+              lineHeight: 1.5,
+              color: COLORS.text,
+            }}
+          >
+            Your account and reminders are deleted. If you sign in again, you
+            will start with an empty account.
+          </p>
+        )}
         {/* App identity — uses the real app icon */}
         <div style={{ textAlign: "center" }}>
           <img
@@ -220,6 +241,21 @@ export default function LoginPage() {
             {error}
           </p>
         )}
+
+        <p style={{ textAlign: "center", marginTop: "8px" }}>
+          <Link
+            to="/privacy"
+            style={{
+              display: "inline-block",
+              fontSize: "13px",
+              color: COLORS.primaryDark,
+              textDecoration: "underline",
+              padding: "10px",
+            }}
+          >
+            Your privacy · <span lang="ta">உங்கள் தனியுரிமை</span>
+          </Link>
+        </p>
       </div>
     </div>
   );

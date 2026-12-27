@@ -1,8 +1,9 @@
 // ===========================================================================
 // src/pages/Settings.jsx
-// Account-level preferences. Currently just the main email switch, which the
-// daily email function reads to decide who gets an email. Below it are the
-// reminders whose own email switch is off; that is changed on each reminder.
+// The main email switch, which the daily email function reads to decide who gets
+// an email, and the reminders whose own switch is off; that is changed on each
+// reminder. At the bottom, privacy and "Delete my account", which are there even
+// when the rest is loading or could not be loaded.
 // ===========================================================================
 
 import { useState, useEffect } from "react";
@@ -14,9 +15,19 @@ import SignOutButton from "../components/SignOutButton";
 import LoadingScreen from "../components/LoadingScreen";
 import LoadError from "../components/LoadError";
 import SwitchRow from "../components/SwitchRow";
+import AccountSection from "../components/AccountSection";
 import { COLORS } from "../theme/colors";
 
 export default function Settings() {
+  return (
+    <>
+      <EmailSettings />
+      <AccountSection />
+    </>
+  );
+}
+
+function EmailSettings() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [enabled, setEnabled] = useState(true);

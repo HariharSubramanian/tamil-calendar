@@ -35,20 +35,23 @@ if (!app.options.projectId.startsWith("demo-")) {
 export { auth, db };
 export const reminders = await import("../../src/firebase/reminders.js");
 export const profiles = await import("../../src/firebase/userProfile.js");
+export const accounts = await import("../../src/firebase/deleteAccount.js");
 export const { refreshOccurrences } = await import(
   "../../src/firebase/refreshOccurrences.js"
 );
 
 let count = 0;
 
-// Signs in as somebody new, the way Google sign-in would.
-export async function signInAsNewUser(name = "Meena") {
-  const id = `person-${Date.now()}-${++count}`;
+// What Google would answer for this person.
+export function googleCredential(id, name = "Meena") {
   const google = { sub: id, email: `${id}@example.com`, name, email_verified: true };
-  const { user } = await signInWithCredential(
-    auth,
-    GoogleAuthProvider.credential(JSON.stringify(google)),
-  );
+  return GoogleAuthProvider.credential(JSON.stringify(google));
+}
+
+// Signs in as somebody new, the way Google sign-in would.
+export async function signInAsNewUser(name) {
+  const id = `person-${Date.now()}-${++count}`;
+  const { user } = await signInWithCredential(auth, googleCredential(id, name));
   return user;
 }
 

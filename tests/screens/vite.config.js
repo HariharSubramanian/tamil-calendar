@@ -1,13 +1,17 @@
 // Builds the app for the screen tests: the live settings (vite.config.js) with
-// one file swapped, so the pages are the real ones.
+// two files swapped, so the pages are the real ones.
 import { fileURLToPath } from "node:url";
 import { defineConfig, mergeConfig, normalizePath } from "vite";
 import liveConfig from "../../vite.config.js";
 
 const path = (file) =>
   normalizePath(fileURLToPath(new URL(file, import.meta.url)));
-const LIVE = path("../../src/firebase/config.js");
-const TEST = path("./firebaseConfig.browser.js");
+const SWAPPED = {
+  [path("../../src/firebase/config.js")]: path("./firebaseConfig.browser.js"),
+  [path("../../src/firebase/confirmWithGoogle.js")]: path(
+    "./confirmWithGoogle.browser.js",
+  ),
+};
 
 const useEmulators = {
   name: "use-emulators",
@@ -17,7 +21,7 @@ const useEmulators = {
       ...options,
       skipSelf: true,
     });
-    return found?.id === LIVE ? TEST : found;
+    return SWAPPED[found?.id] ?? found;
   },
 };
 

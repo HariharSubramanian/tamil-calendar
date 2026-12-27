@@ -35,6 +35,8 @@ falls that day. Built for personal and family use.
   the whole account in Settings. See [functions/README.md](functions/README.md).
 - **Installable PWA** — manifest + icons; runs standalone on a phone home screen.
 - **Google sign-in**; the landing page is bilingual (Tamil + English).
+- **Privacy** — a page in English and Tamil says what is saved and who can see it, and
+  "Delete my account" in Settings deletes everything. See [Deleting an account](#deleting-an-account).
 
 ---
 
@@ -123,8 +125,8 @@ npx playwright install chromium
 
 **They can't touch live data.** They use a made-up project, `demo-ninaivootal`, and stop
 if the project or the emulator addresses are anything else (`tests/support/onlyEmulators.js`).
-The screen tests also block the internet. Only `src/firebase/config.js` is swapped for a
-test version, and only in the test build; `tests/integration/liveBuild.test.js` checks that
+The screen tests also block the internet. Only `src/firebase/config.js` and
+`src/firebase/confirmWithGoogle.js` are swapped for test versions, and only in the test build; `tests/integration/liveBuild.test.js` checks that
 the live build contains none of it.
 
 A failed screen test leaves a screenshot in `test-results/`. On GitHub it is saved with the
@@ -137,7 +139,7 @@ listed in [ROADMAP.md](ROADMAP.md). When you fix one, remove the mark.
 
 ## Routes
 
-All app routes are defined in `src/main.jsx`. Everything except `/` is behind a
+All app routes are defined in `src/main.jsx`. Everything except `/` and `/privacy` is behind a
 `PrivateRoute` that redirects to `/` when signed out.
 
 | Path              | Page            | Notes                                                                                |
@@ -146,7 +148,8 @@ All app routes are defined in `src/main.jsx`. Everything except `/` is behind a
 | `/calendar`       | `CalendarPage`  | Reminders-only month calendar.                                                       |
 | `/reminders/add`  | `AddReminder`   | Add a reminder. `?edit=<id>` reuses the same form to edit.                           |
 | `/reminders/list` | `RemindersList` | All reminders, sorted by next occurrence.                                            |
-| `/settings`       | `Settings`      | Main email switch, and the reminders that have email off.                            |
+| `/settings`       | `Settings`      | Main email switch, reminders with email off, and "Delete my account".                |
+| `/privacy`        | `Privacy`       | What is saved and who can see it, in English and Tamil. Opens without signing in.    |
 | `*`               | —               | Redirects to `/`.                                                                    |
 
 > `src/App.jsx` / `src/App.css` and `src/assets/*.svg` are leftovers from the
@@ -200,6 +203,30 @@ offline. Reminders and the email switch are saved with `runTransaction`, not
 `addDoc`, `updateDoc` or `deleteDoc`: a transaction fails when offline, so the page
 can show an error, while the others wait silently and may send the change later.
 
+### `users/{uid}/birthdays/{id}` (old)
+
+Written only by the first version of the app. Nothing reads it any more, but deleting an
+account deletes it too.
+
+### Deleting an account
+
+`src/components/AccountSection.jsx` (the screen) and `src/firebase/deleteAccount.js`:
+
+1. The user confirms in a Google window (`confirmWithGoogle.js`), which must open straight
+   from the tap or the browser may block it.
+2. `reminders` and `birthdays` are read from the server and deleted, 400 at a time, until
+   none are left. Then the profile, and last the Firebase Auth account.
+3. If something fails, **Try again** repeats step 2. Every part is safe to repeat.
+
+Two writes could bring data back: creating a profile at sign-in, and adding a reminder.
+
+- **Other tabs** of the same browser wait until the deletion has ended (`accountLock.js`).
+- **Other devices** can use Firestore for up to an hour after the account is gone. So when
+  the profile is missing, both writes first ask Firebase Auth whether the account exists.
+- **Not covered:** another device saving in the last moment before the account goes, and
+  a page still running a version before v1.5.3. What is left then can't be reached by any
+  user, and gets no email.
+
 ### `mail/{id}` (top level)
 
 The Firebase Trigger Email extension's queue. The digest function writes
@@ -231,7 +258,8 @@ and open a PR.
 
 ## Caching note
 
-`dist/assets/**` is served `immutable` for a year; `index.html` is set to
-`no-cache`, but because the SPA rewrite serves `index.html` at `/calendar`,
-`/settings`, etc., that header does not match those paths and the HTML is still
-cached for up to an hour. Tracked in [ROADMAP.md](ROADMAP.md).
+`firebase.json` keeps `/assets/**` for a year, because those file names change with every
+version. Everything else is `no-cache`: the browser asks each time whether there is a newer
+one, so a new version arrives the next time a page is opened. The rule is `!/assets/**`
+and not `/index.html`, because the header is chosen by the address in the browser, such as
+`/calendar`, before it is rewritten to `index.html`. `tests/hosting.test.js` checks this.
