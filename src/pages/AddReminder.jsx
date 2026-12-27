@@ -16,6 +16,7 @@ import {
   newReminderRef,
   updateReminder,
 } from "../firebase/reminders";
+import { getUserProfile } from "../firebase/userProfile";
 import { buildOccurrences } from "../utils/buildOccurrences";
 import {
   DEFAULT_STAR_REPEAT,
@@ -25,6 +26,7 @@ import {
 } from "../utils/reminderDates";
 import SignOutButton from "../components/SignOutButton";
 import LoadError from "../components/LoadError";
+import SwitchRow from "../components/SwitchRow";
 import { COLORS } from "../theme/colors";
 
 const input = {
@@ -105,12 +107,22 @@ export default function AddReminder() {
   const [tamilStar, setTamilStar] = useState(NAKSHATRAS[0].tamil);
   const [starRepeat, setStarRepeat] = useState(DEFAULT_STAR_REPEAT);
   const [alertMessage, setAlertMessage] = useState("");
+  const [emailMe, setEmailMe] = useState(true);
+  const [allEmailOff, setAllEmailOff] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(!!editId);
   const [loadError, setLoadError] = useState("");
   // Made on the first save and kept, so trying again can't add a second copy.
   const newRef = useRef(null);
+
+  // Only for the note under the email switch, so the form works without it.
+  useEffect(() => {
+    if (!user) return;
+    getUserProfile(user.uid)
+      .then((p) => setAllEmailOff(p?.notifyByEmail === false))
+      .catch((e) => console.error(e));
+  }, [user]);
 
   useEffect(() => {
     if (!editId || !user) return;
@@ -128,6 +140,7 @@ export default function AddReminder() {
         setAlertMessage(
           r.alertMessage === automaticMessage(r) ? "" : r.alertMessage || "",
         );
+        setEmailMe(r.emailMe !== false); // missing means on
         if (r.type === "dob") {
           setOccasion(r.occasion || "birthday");
           setDay(r.day != null ? String(r.day) : "");
@@ -187,6 +200,7 @@ export default function AddReminder() {
       };
     }
     payload.alertMessage = alertMessage.trim() || automaticMessage(payload);
+    payload.emailMe = emailMe;
 
     setSaving(true);
     try {
@@ -416,6 +430,19 @@ export default function AddReminder() {
             onChange={(e) => setAlertMessage(e.target.value)}
             placeholder="e.g. Wish Amma!"
           />
+
+          <div style={{ marginTop: "16px" }}>
+            <SwitchRow
+              label="Email me on the day"
+              checked={emailMe}
+              onChange={setEmailMe}
+            />
+          </div>
+          {allEmailOff && (
+            <p style={{ fontSize: "12px", color: "#666", marginTop: "6px" }}>
+              Email reminders are off in Settings, so no emails will be sent.
+            </p>
+          )}
 
           {error && (
             <p style={{ color: "#c00", fontSize: "13px", marginTop: "10px" }}>

@@ -186,6 +186,20 @@ export default function RemindersList() {
                 {countdown(days)}
               </span>
             )}
+            {r.emailMe === false && (
+              <span
+                style={{
+                  fontSize: "10.5px",
+                  fontWeight: 500,
+                  color: COLORS.navy,
+                  background: COLORS.navyBg,
+                  borderRadius: "20px",
+                  padding: "1px 8px",
+                }}
+              >
+                Email off
+              </span>
+            )}
           </div>
           <div
             style={{ fontSize: "13px", color: COLORS.navy, marginTop: "2px" }}

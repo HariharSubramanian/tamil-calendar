@@ -1,17 +1,19 @@
 // ===========================================================================
 // src/pages/Settings.jsx
-// Account-level preferences. Currently just the email notification toggle,
-// which Phase 2's scheduled function reads to decide who gets the daily
-// digest. Per-reminder opt-out is planned for v1.5.
+// Account-level preferences. Currently just the main email switch, which the
+// daily email function reads to decide who gets an email. Below it are the
+// reminders whose own email switch is off; that is changed on each reminder.
 // ===========================================================================
 
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
+import { listReminders } from "../firebase/reminders";
 import { getUserProfile, setNotifyByEmail } from "../firebase/userProfile";
 import SignOutButton from "../components/SignOutButton";
 import LoadingScreen from "../components/LoadingScreen";
 import LoadError from "../components/LoadError";
+import SwitchRow from "../components/SwitchRow";
 import { COLORS } from "../theme/colors";
 
 export default function Settings() {
@@ -22,6 +24,8 @@ export default function Settings() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [loadFailed, setLoadFailed] = useState(false);
+  const [emailOff, setEmailOff] = useState(null); // null until loaded
+  const [listFailed, setListFailed] = useState(false);
 
   useEffect(() => {
     if (!user) return;
@@ -38,8 +42,18 @@ export default function Settings() {
       .finally(() => setLoading(false));
   }, [user]);
 
-  async function toggle() {
-    const next = !enabled;
+  // Loaded apart from the main switch, which must work even if this fails.
+  useEffect(() => {
+    if (!user) return;
+    listReminders(user.uid)
+      .then((all) => setEmailOff(all.filter((r) => r.emailMe === false)))
+      .catch((e) => {
+        console.error(e);
+        setListFailed(true);
+      });
+  }, [user]);
+
+  async function toggle(next) {
     setEnabled(next); // optimistic — the switch responds immediately
     setSaving(true);
     setError("");
@@ -102,58 +116,13 @@ export default function Settings() {
         Settings
       </h2>
 
-      <div
-        style={{
-          border: `1px solid ${COLORS.borderSoft}`,
-          borderRadius: "10px",
-          padding: "14px",
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          gap: "12px",
-        }}
-      >
-        <div style={{ flex: 1 }}>
-          <div style={{ fontSize: "14px", fontWeight: 500 }}>
-            Email reminders
-          </div>
-          <div style={{ fontSize: "12px", color: "#666", marginTop: "3px" }}>
-            A single morning email listing anything happening that day, sent to{" "}
-            {user?.email}.
-          </div>
-        </div>
-
-        <button
-          onClick={toggle}
-          disabled={saving}
-          aria-pressed={enabled}
-          style={{
-            width: "48px",
-            height: "28px",
-            flexShrink: 0,
-            borderRadius: "999px",
-            border: "none",
-            cursor: saving ? "default" : "pointer",
-            background: enabled ? COLORS.primary : "#ccc",
-            position: "relative",
-            transition: "background 0.15s",
-            opacity: saving ? 0.6 : 1,
-          }}
-        >
-          <span
-            style={{
-              position: "absolute",
-              top: "3px",
-              left: enabled ? "23px" : "3px",
-              width: "22px",
-              height: "22px",
-              borderRadius: "50%",
-              background: "#fff",
-              transition: "left 0.15s",
-            }}
-          />
-        </button>
-      </div>
+      <SwitchRow
+        label="Email reminders"
+        description={`A single morning email listing anything happening that day, sent to ${user?.email}.`}
+        checked={enabled}
+        onChange={toggle}
+        disabled={saving}
+      />
 
       {error && (
         <p style={{ color: "#c00", fontSize: "13px", marginTop: "10px" }}>
@@ -165,6 +134,44 @@ export default function Settings() {
         Turning this off stops all reminder emails. Your reminders and the
         in-app calendar are unaffected.
       </p>
+
+      <h3 style={{ fontSize: "14px", fontWeight: 500, marginTop: "24px" }}>
+        Reminders with email off
+      </h3>
+      {listFailed ? (
+        <p
+          role="alert"
+          style={{ color: "#c00", fontSize: "13px", marginTop: "6px" }}
+        >
+          Could not load this list. Please check your connection and try again.
+        </p>
+      ) : (
+        <>
+          {emailOff?.length > 0 && (
+            <ul style={{ marginTop: "6px" }}>
+              {emailOff.map((r) => (
+                <li
+                  key={r.id}
+                  style={{
+                    fontSize: "14px",
+                    padding: "10px 0",
+                    borderBottom: `1px solid ${COLORS.borderSoft}`,
+                  }}
+                >
+                  {r.label}
+                </li>
+              ))}
+            </ul>
+          )}
+          <p style={{ fontSize: "12px", color: "#666", marginTop: "6px" }}>
+            {emailOff === null
+              ? "Loading…"
+              : emailOff.length === 0
+                ? "None. To turn email off for one reminder, edit that reminder."
+                : "To turn email back on for one of these, edit that reminder."}
+          </p>
+        </>
+      )}
     </div>
   );
 }

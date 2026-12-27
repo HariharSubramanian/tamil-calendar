@@ -31,8 +31,9 @@ The function runs every hour. `sendDigests()`:
      `occurrences array-contains <their-today>`;
    - skip if none match;
    - work out which of today's reminder IDs have **not** already been mailed
-     today (the `lastNotified` guard, below);
-   - skip if none are new;
+     today (the `lastNotified` guard, below), leaving out any with
+     `emailMe: false` ([`emailFilter.js`](emailFilter.js), below);
+   - skip if none are left;
    - build one plain-text + HTML message from the new reminders only and
      `add()` it to the top-level `mail` collection;
    - **only then** `update({ lastNotified: { date, sentIds } })`.
@@ -43,6 +44,19 @@ failed read is logged and skipped, and never stops the rest of the run.
 At most one email per user per hour, covering whatever is new since the last
 send that day. In the common case that is a single morning digest. The subject
 is the single label if there's one reminder in that email, otherwise a count.
+
+### Email off for one reminder
+
+Each reminder can have email switched off (`emailMe: false`). A missing field means
+on, because reminders saved before v1.5.0 don't have it. That is why the check is in
+code and not in the Firestore query: a query on `emailMe` would leave those out.
+
+A reminder with email off is never added to `sentIds`, so if the user switches it
+back on later the same day, the next hourly run emails it. If every reminder due
+today is off, no email is sent and nothing is written.
+
+The filter has no Firebase code, so `npm test` in the main folder checks it
+(`tests/emailFilter.test.js`).
 
 ### Why a per-user loop instead of a collection-group query
 
