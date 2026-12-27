@@ -114,7 +114,7 @@ npm run dev
 | `npm run test:all`         | everything above                                                                           |
 
 The last three start the Firebase emulators by themselves. They need Node 22.15
-or newer, Java 21 or newer, and this once:
+or newer, Java 25 or newer, and this once:
 
 ```bash
 npm ci --prefix functions
