@@ -1,7 +1,8 @@
 // ===========================================================================
 // src/hooks/useMonthEffect.js
 // Moves the old month's dates away, or the new month's dates in, when the calendar
-// changes month. The effects themselves are in src/utils/monthEffects.js.
+// changes month, and draws a ring that grows out of today's date after the Today
+// button. The effects themselves are in src/utils/monthEffects.js.
 //
 // `sheets` is the box around the dates, and its only child in React is the sheet with
 // the dates. Call `prepare` just before changing the month: it keeps a copy of the old
@@ -28,13 +29,36 @@ function copyOf(sheet) {
   copy.className = "month-dates month-copy";
   copy.setAttribute("aria-hidden", "true");
   copy.setAttribute("inert", "");
+  copy.querySelector(".day-ringing")?.classList.remove("day-ringing");
   // For browsers without "inert". src/index.css stops the taps.
   for (const button of copy.querySelectorAll("button")) button.tabIndex = -1;
   return copy;
 }
 
-// Starts the effect and returns what ends it, at any moment and more than once.
-function run({ sheets, effect, step, copy, oldHeight }) {
+// Both of these start something and return what ends it, at any moment and more than
+// once.
+function ringToday(sheet) {
+  const date = sheet.querySelector(".day-today");
+  if (!date) return () => {};
+  const box = date.parentElement;
+  const blue = getComputedStyle(box).getPropertyValue("--primary-text").trim();
+  const ring = date.animate(
+    [
+      { boxShadow: `0 0 0 0 ${blue}` },
+      { boxShadow: "0 0 0 12px transparent" },
+    ],
+    { duration: 700, easing: "ease-out" },
+  );
+  box.classList.add("day-ringing");
+  function end() {
+    ring.cancel();
+    box.classList.remove("day-ringing");
+  }
+  ring.onfinish = end;
+  return end;
+}
+
+function moveMonths({ sheets, effect, step, copy, oldHeight, forToday }, onEnd) {
   const sheet = sheets.firstElementChild;
   const isNext = step > 0;
   const top = isNext ? copy : sheet;
@@ -63,7 +87,16 @@ function run({ sheets, effect, step, copy, oldHeight }) {
     sheet.classList.remove("month-top");
     sheet.style.transformOrigin = "";
     sheets.classList.remove("month-moving", "month-folding");
+    sheets.removeEventListener("click", choose);
   }
+  // On the way to today, a tap ends the effect and chooses the date that is then under
+  // the finger. The taps arrive here because the moving dates take none.
+  function choose(e) {
+    if (e.target !== sheets) return;
+    end();
+    document.elementFromPoint(e.clientX, e.clientY)?.closest(".day")?.click();
+  }
+  if (forToday) sheets.addEventListener("click", choose);
 
   move(top, effect.away, !isNext);
   if (effect.under) move(under, effect.under, !isNext);
@@ -76,24 +109,30 @@ function run({ sheets, effect, step, copy, oldHeight }) {
     [{ height: `${oldHeight}px` }, { height: `${newHeight}px` }],
     false,
   );
-  running[0].onfinish = end;
+  running[0].onfinish = () => {
+    end();
+    onEnd();
+  };
   return end;
 }
 
-// `view` is the month shown. Any change of it, or of `today`, ends an effect that is
-// still running; a new one starts only after `prepare`.
-export function useMonthEffect(view, today) {
+// `view` is the month shown and `sel` the chosen day. Any change of them, or of `today`,
+// ends what is still running; something new starts only after `prepare`.
+export function useMonthEffect(view, today, sel) {
   const sheets = useRef(null);
   const prepared = useRef(null);
 
-  function prepare(step) {
+  // `step`: above 0 for a later month, below 0 for an earlier one, and 0 for the month
+  // that is showing. `forToday`: for the Today button, with the ring.
+  function prepare(step, forToday = false) {
     const effect = MONTH_EFFECTS[monthEffect.get()];
     const sheet = sheets.current?.firstElementChild;
     if (!effect.away || !sheet?.animate || prefersReducedMotion()) return;
     prepared.current = {
       effect,
       step,
-      copy: copyOf(sheet),
+      forToday,
+      copy: step === 0 ? null : copyOf(sheet),
       oldHeight: heightOf(sheet),
     };
   }
@@ -102,8 +141,20 @@ export function useMonthEffect(view, today) {
   useLayoutEffect(() => {
     const change = prepared.current;
     prepared.current = null;
-    if (change) return run({ sheets: sheets.current, ...change });
-  }, [view, today]);
+    if (!change) return;
+    const box = sheets.current;
+    let endRing = () => {};
+    const startRing = () => {
+      if (change.forToday) endRing = ringToday(box.firstElementChild);
+    };
+    let endMove = () => {};
+    if (change.step === 0) startRing();
+    else endMove = moveMonths({ sheets: box, ...change }, startRing);
+    return () => {
+      endMove();
+      endRing();
+    };
+  }, [view, today, sel]);
 
   return { sheets, prepare };
 }

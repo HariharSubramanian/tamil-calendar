@@ -195,8 +195,15 @@ width of the window: one column below 900px (up to 640px wide), and the laptop l
 
 `src/utils/monthEffects.js` is a table of the effects, and `src/hooks/useMonthEffect.js` runs
 them: it puts a copy of the old dates over or under the new ones, moves them, and removes
-the copy. To add an effect, add a row to the table. The screen tests ask for less motion, so
-that the copy can't confuse them; only `tests/screens/monthEffect.spec.js` switches it on.
+the copy. To add an effect, add a row to the table.
+
+The Today button (`TodayButton.jsx`) uses the same effect once, however far away the month is,
+and then the same hook draws a ring around today's date. In today's own month there is only
+the ring. A new day that starts by itself, and a date opened from "Coming up" or the list,
+have neither.
+
+The screen tests ask for less motion, so that the copy can't confuse them; only
+`monthEffect.spec.js` and `todayButton.spec.js` in `tests/screens` switch it on.
 
 ### Tamil dates
 

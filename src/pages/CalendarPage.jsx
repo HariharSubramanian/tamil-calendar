@@ -3,7 +3,13 @@
 // Laptops show names and Tamil dates on the dates, with the chosen day and the
 // next three reminders beside the month. Both are the same page: src/index.css
 // decides the look. Only "Coming up" has different contents (useIsLaptop).
-import { useState, useEffect, useMemo, useRef } from "react";
+import {
+  useState,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+} from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 import { MONTH_TAMIL_TO_SCRIPT } from "../data/tamilMonths";
@@ -29,6 +35,7 @@ import {
 import Button from "../components/Button";
 import LoadingScreen from "../components/LoadingScreen";
 import Page from "../components/Page";
+import TodayButton from "../components/TodayButton";
 import { COLORS, REMINDER, SELECTED } from "../theme/colors";
 
 const WD = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -67,6 +74,7 @@ export default function CalendarPage() {
   const [shownToday, setShownToday] = useState(today);
   const [shownKey, setShownKey] = useState(location.key);
   const [openedFromList, setOpenedFromList] = useState(0);
+  const [todayPresses, setTodayPresses] = useState(0);
   const dayPanel = useRef(null);
   const [reminders, setReminders] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -167,10 +175,26 @@ export default function CalendarPage() {
     if (todayWasSelected) goToday();
   }
 
-  const { sheets, prepare } = useMonthEffect(view, today);
+  const { sheets, prepare } = useMonthEffect(view, today, sel);
 
-  // By swiping or with the arrows; only these have an effect. Moving from a 31-day
-  // month to a shorter one keeps the selected day real.
+  // The Today button. Not for a new day that starts by itself: that has no effect.
+  function pressToday() {
+    prepare((today.getFullYear() - y) * 12 + today.getMonth() - m, true);
+    goToday();
+    setTodayPresses((count) => count + 1);
+  }
+
+  // The button is gone after it is pressed, so the focus moves to today's date. The
+  // first sheet is the real one; the copy of the old dates comes after it.
+  useLayoutEffect(() => {
+    if (todayPresses === 0) return;
+    sheets.current?.firstElementChild
+      .querySelector(".day-today")
+      ?.focus({ preventScroll: true });
+  }, [todayPresses, sheets]);
+
+  // By swiping or with the arrows. Moving from a 31-day month to a shorter one keeps
+  // the selected day real.
   function changeMonth(step) {
     prepare(step);
     const target = new Date(y, m + step, 1);
@@ -195,18 +219,7 @@ export default function CalendarPage() {
 
   // In the top row on phones, and beside the month on laptops.
   const todayButton = showToday && (
-    <Button
-      kind="main"
-      onClick={goToday}
-      style={{
-        padding: "4px 10px",
-        fontSize: "13px",
-        borderRadius: "22px",
-        whiteSpace: "nowrap",
-      }}
-    >
-      ↩ Today
-    </Button>
+    <TodayButton number={today.getDate()} onClick={pressToday} />
   );
 
   return (

@@ -66,9 +66,9 @@ test("moving between months and back to today", async ({ page, person }) => {
   await button(page, "‹").click();
   await button(page, "‹").click();
   await expect(page.getByText("December 2026", { exact: true })).toBeVisible();
-  await button(page, "↩ Today").click();
+  await button(page, "Today").click();
   await expect(chosenDay(page).getByText("Monday, 11 January 2027")).toBeVisible();
-  await expect(button(page, "↩ Today")).toHaveCount(0);
+  await expect(button(page, "Today")).toHaveCount(0);
 });
 
 test("29 February is shown only in a leap year", async ({ page, person }) => {
@@ -122,7 +122,7 @@ for (const [change, before, after, month, selected] of [
     await expect(chosenDay(page).getByText(selected)).toBeVisible();
     await expect(page.getByText(/'s birthday!$/)).toBeVisible();
     await expect(page.getByText(/ — today!$/)).toHaveCount(isMobile ? 1 : 0);
-    await expect(button(page, "↩ Today")).toHaveCount(0);
+    await expect(button(page, "Today")).toHaveCount(0);
   });
 }
 
@@ -135,7 +135,7 @@ test("left open overnight, a date or month the user picked stays", async ({ page
   await expect(chosenDay(page).getByText("Friday, 15 January 2027")).toBeVisible();
 
   // The same day number, but in another month.
-  await button(page, "↩ Today").click();
+  await button(page, "Today").click();
   await expect(chosenDay(page).getByText("Tuesday, 12 January 2027")).toBeVisible();
   await button(page, "›").click();
   await comeBackAt(page, "2027-01-13T07:00:00+05:30");
@@ -143,7 +143,7 @@ test("left open overnight, a date or month the user picked stays", async ({ page
   await expect(chosenDay(page).getByText("Friday, 12 February 2027")).toBeVisible();
 
   // No day selected at all.
-  await button(page, "↩ Today").click();
+  await button(page, "Today").click();
   await day(page, 13).click();
   await comeBackAt(page, "2027-01-14T07:00:00+05:30");
   await expect(page.getByText("Amma — in 6 days")).toBeVisible();
@@ -170,7 +170,7 @@ test("both Tamil months of every month fit on a small phone", async ({ page, per
     expect(lines, "Tamil heading is on one line").toBe(1);
     expect(english.height, "English heading is on one line").toBeLessThan(35);
     if (i > 0) {
-      const today = await boxOf(button(page, "↩ Today"));
+      const today = await boxOf(button(page, "Today"));
       expect(english.y).toBeGreaterThanOrEqual(today.y + today.height);
       expect((await boxOf(tamil)).y).toBeGreaterThanOrEqual(today.y + today.height);
     }

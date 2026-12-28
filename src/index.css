@@ -300,6 +300,11 @@ body {
 .day-today .day-number {
   font-weight: 600;
 }
+/* The ring around today is drawn over the dates beside it. */
+.day-ringing,
+.day-ringing .day {
+  z-index: 1;
+}
 .day-dots {
   display: flex;
   gap: 3px;
