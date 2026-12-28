@@ -1,5 +1,5 @@
 // Swiping on the month, with real touches sent through Chromium itself.
-import { birthday, button, dateBox, expect, test } from "./helpers.js";
+import { birthday, button, dateBox, drag, expect, test } from "./helpers.js";
 
 const SIZES = [
   { width: 320, height: 640 },
@@ -18,23 +18,6 @@ test.use({ hasTouch: true });
 const showsMonth = (page, name) =>
   expect(page.locator(".month-title")).toHaveText(name);
 const zoom = (page) => page.evaluate(() => window.visualViewport.scale);
-
-// `fingers`: for each finger, where it goes: [[x, y], [x, y]].
-async function drag(page, ...fingers) {
-  const cdp = await page.context().newCDPSession(page);
-  const at = (part) =>
-    fingers.map(([[x1, y1], [x2, y2]], id) => ({
-      id,
-      x: x1 + (x2 - x1) * part,
-      y: y1 + (y2 - y1) * part,
-    }));
-  const send = (type, touchPoints) =>
-    cdp.send("Input.dispatchTouchEvent", { type, touchPoints });
-  await send("touchStart", at(0));
-  for (let i = 1; i <= 8; i++) await send("touchMove", at(i / 8));
-  await send("touchEnd", []);
-  await cdp.detach();
-}
 
 // Nothing may happen, so give it time to go wrong.
 async function expectStill(page, month, action) {

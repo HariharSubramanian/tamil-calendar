@@ -56,7 +56,7 @@ const TAMIL = {
 function Text({ title, parts, as: Title }) {
   return (
     <>
-      <Title style={{ fontSize: "20px", fontWeight: 600, color: COLORS.navy }}>
+      <Title style={{ fontSize: "20px", fontWeight: 600, color: COLORS.heading }}>
         {title}
       </Title>
       {parts.map(([heading, body]) => (

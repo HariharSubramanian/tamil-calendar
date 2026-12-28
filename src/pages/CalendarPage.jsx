@@ -14,6 +14,7 @@ import { getTamilMonthNames } from "../utils/tamilDate";
 import { listReminders } from "../firebase/reminders";
 import { refreshOccurrences } from "../firebase/refreshOccurrences";
 import { useIsLaptop } from "../hooks/useIsLaptop";
+import { useMonthEffect } from "../hooks/useMonthEffect";
 import { useSwipe } from "../hooks/useSwipe";
 import { useToday } from "../hooks/useToday";
 import {
@@ -166,8 +167,12 @@ export default function CalendarPage() {
     if (todayWasSelected) goToday();
   }
 
-  // Moving from a 31-day month to a shorter one keeps the selected day real.
+  const { sheets, prepare } = useMonthEffect(view, today);
+
+  // By swiping or with the arrows; only these have an effect. Moving from a 31-day
+  // month to a shorter one keeps the selected day real.
   function changeMonth(step) {
+    prepare(step);
     const target = new Date(y, m + step, 1);
     const lastDay = daysInMonth(target.getFullYear(), target.getMonth() + 1);
     setView(target);
@@ -324,45 +329,48 @@ export default function CalendarPage() {
             {taMonths} மாதம்
           </div>
 
-          <div
-            {...swipe}
-            className="month-grid"
-            style={{ "--day-line": COLORS.border }}
-          >
-            {WD.map((d) => (
-              <div
-                key={d}
-                style={{
-                  textAlign: "center",
-                  fontSize: "13px",
-                  color: COLORS.textMuted,
-                  padding: "4px 0",
-                  fontWeight: 500,
-                }}
-              >
-                {d}
-              </div>
-            ))}
-            {Array(first)
-              .fill(null)
-              .map((_, i) => (
-                <div key={"e" + i} />
+          <div {...swipe} className="month-grid">
+            <div className="month-row">
+              {WD.map((d) => (
+                <div
+                  key={d}
+                  style={{
+                    textAlign: "center",
+                    fontSize: "13px",
+                    color: COLORS.textMuted,
+                    padding: "4px 0",
+                    fontWeight: 500,
+                  }}
+                >
+                  {d}
+                </div>
               ))}
-            {Array.from({ length: days }, (_, i) => i + 1).map((day) => {
-              const date = new Date(y, m, day);
-              return (
-                <Day
-                  key={day}
-                  day={day}
-                  tamil={tamilDateOf(toIso(date))}
-                  fullName={describeDay(date, rmap[day]?.length)}
-                  reminders={rmap[day] || []}
-                  isToday={day === today.getDate() && isThisMonth}
-                  isSelected={day === sel}
-                  onClick={() => setSel(day === sel ? null : day)}
-                />
-              );
-            })}
+            </div>
+            {/* useMonthEffect puts a copy of the dates in here for a moment. */}
+            <div ref={sheets} className="month-sheets">
+              <div className="month-dates">
+                {Array(first)
+                  .fill(null)
+                  .map((_, i) => (
+                    <div key={"e" + i} />
+                  ))}
+                {Array.from({ length: days }, (_, i) => i + 1).map((day) => {
+                  const date = new Date(y, m, day);
+                  return (
+                    <Day
+                      key={day}
+                      day={day}
+                      tamil={tamilDateOf(toIso(date))}
+                      fullName={describeDay(date, rmap[day]?.length)}
+                      reminders={rmap[day] || []}
+                      isToday={day === today.getDate() && isThisMonth}
+                      isSelected={day === sel}
+                      onClick={() => setSel(day === sel ? null : day)}
+                    />
+                  );
+                })}
+              </div>
+            </div>
           </div>
         </section>
 
@@ -379,14 +387,14 @@ export default function CalendarPage() {
               style={{
                 margin: "14px 0 20px",
                 borderRadius: "12px",
-                border: `1px solid ${COLORS.primary}44`,
+                border: `1px solid ${SELECTED.line}`,
                 overflow: "hidden",
               }}
             >
               <div
                 style={{
-                  background: SELECTED,
-                  color: COLORS.white,
+                  background: SELECTED.bg,
+                  color: SELECTED.text,
                   padding: "10px 14px",
                   fontSize: "15px",
                   fontWeight: 500,
@@ -399,7 +407,7 @@ export default function CalendarPage() {
               </div>
               <div
                 className="user-text"
-                style={{ background: "#f4f8fc", padding: "12px 14px" }}
+                style={{ background: COLORS.panel, padding: "12px 14px" }}
               >
                 {selRems.length === 0 ? (
                   <p style={{ color: COLORS.textMuted, fontSize: "14px" }}>
@@ -423,7 +431,7 @@ export default function CalendarPage() {
                         <div
                           style={{
                             fontSize: "14px",
-                            color: REMINDER.text,
+                            color: REMINDER.textOnPanel,
                             marginTop: "2px",
                           }}
                         >
@@ -449,7 +457,7 @@ export default function CalendarPage() {
                       <Button
                         aria-label={`Edit ${r.label}`}
                         onClick={() => openForm(`/reminders/add?edit=${r.id}`)}
-                        style={{ flex: "none", color: COLORS.primary }}
+                        style={{ flex: "none", color: COLORS.primaryText }}
                       >
                         Edit
                       </Button>
@@ -461,7 +469,7 @@ export default function CalendarPage() {
                   style={{
                     width: "100%",
                     marginTop: selRems.length === 0 ? "12px" : 0,
-                    color: COLORS.primary,
+                    color: COLORS.primaryText,
                   }}
                 >
                   Add a reminder for this date
@@ -480,13 +488,13 @@ const arrow = {
   height: "44px",
   fontSize: "32px",
   lineHeight: 1,
-  color: COLORS.primary,
+  color: COLORS.primaryText,
   cursor: "pointer",
 };
 
 const comingUpBox = {
   background: REMINDER.bg,
-  border: `1px solid ${REMINDER.dot}33`,
+  border: `1px solid ${REMINDER.line}`,
   borderRadius: "10px",
   padding: "10px 14px",
   marginBottom: "12px",
@@ -518,8 +526,8 @@ function Day({
 }) {
   const count = reminders.length;
   const showsMonth = count === 0 && (day === 1 || tamil.day === 1);
-  const quiet = { color: isSelected ? COLORS.white : COLORS.textMuted };
-  const strong = { color: isSelected ? COLORS.white : REMINDER.text };
+  const quiet = { color: isSelected ? SELECTED.text : COLORS.textMuted };
+  const strong = { color: isSelected ? SELECTED.text : REMINDER.text };
   return (
     <div className="day-box">
       <button
@@ -531,17 +539,17 @@ function Day({
         onClick={onClick}
         style={{
           background: isSelected
-            ? SELECTED
+            ? SELECTED.bg
             : count > 0
               ? REMINDER.bg
               : "transparent",
-          ...(isToday && { border: `2px solid ${SELECTED}` }),
+          ...(isToday && { border: `2px solid ${SELECTED.bg}` }),
         }}
       >
         <span
           className="day-number"
           style={{
-            color: isSelected ? COLORS.white : isToday ? SELECTED : "inherit",
+            color: isSelected ? SELECTED.text : isToday ? SELECTED.bg : "inherit",
           }}
         >
           {day}
@@ -556,7 +564,7 @@ function Day({
                     width: "6px",
                     height: "6px",
                     borderRadius: "50%",
-                    background: isSelected ? COLORS.white : REMINDER.dot,
+                    background: isSelected ? SELECTED.text : REMINDER.dot,
                   }}
                 />
               ))}

@@ -23,12 +23,12 @@ export default function Layout({ children }) {
     <div className={onForm ? "layout layout-form" : "layout"}>
       <header
         className="menu"
-        style={{ background: COLORS.white, borderColor: COLORS.border }}
+        style={{ background: COLORS.card, borderColor: COLORS.border }}
       >
         <div className="menu-inner">
           <span
             className="menu-name"
-            style={{ fontWeight: 600, color: COLORS.navy }}
+            style={{ fontWeight: 600, color: COLORS.heading }}
           >
             <img
               src="/icons/icon-192.png"
@@ -47,8 +47,8 @@ export default function Layout({ children }) {
                 to={to}
                 className="menu-link"
                 style={({ isActive }) => ({
-                  color: isActive ? COLORS.primary : COLORS.textMuted,
-                  background: isActive ? COLORS.primaryBg : "transparent",
+                  color: isActive ? COLORS.tintText : COLORS.textMuted,
+                  background: isActive ? COLORS.tint : "transparent",
                   fontWeight: isActive ? 600 : 500,
                 })}
               >

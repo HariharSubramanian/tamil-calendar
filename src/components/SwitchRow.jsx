@@ -77,7 +77,7 @@ export default function SwitchRow({
             textAlign: "right",
             fontSize: "13px",
             fontWeight: 600,
-            color: checked ? COLORS.primaryDark : COLORS.textMuted,
+            color: checked ? COLORS.link : COLORS.textMuted,
           }}
         >
           {checked ? "On" : "Off"}
@@ -88,7 +88,7 @@ export default function SwitchRow({
             height: "28px",
             flexShrink: 0,
             borderRadius: "999px",
-            background: checked ? COLORS.primary : COLORS.switchOff,
+            background: checked ? COLORS.primaryFill : COLORS.switchOff,
             position: "relative",
             transition: "background 0.15s",
           }}
@@ -101,7 +101,7 @@ export default function SwitchRow({
               width: "22px",
               height: "22px",
               borderRadius: "50%",
-              background: COLORS.white,
+              background: COLORS.knob,
               transition: "left 0.15s",
             }}
           />

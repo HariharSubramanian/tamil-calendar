@@ -64,7 +64,7 @@ export default function LoginPage() {
     <div
       style={{
         minHeight: "100vh",
-        background: `linear-gradient(180deg, ${COLORS.primaryBg} 0%, #ffffff 40%)`,
+        background: COLORS.signInPage,
         fontFamily: "Noto Sans Tamil, system-ui, sans-serif",
         display: "flex",
         flexDirection: "column",
@@ -77,8 +77,8 @@ export default function LoginPage() {
           <p
             role="status"
             style={{
-              background: COLORS.white,
-              border: `1px solid ${COLORS.primary}`,
+              background: COLORS.card,
+              border: `1px solid ${COLORS.primaryText}`,
               borderRadius: "12px",
               padding: "12px 14px",
               marginBottom: "20px",
@@ -100,7 +100,7 @@ export default function LoginPage() {
             height="50"
             style={{
               borderRadius: "16px",
-              boxShadow: "0 4px 8px rgba(0,0,0,0.12)",
+              boxShadow: `0 4px 8px ${COLORS.shadow}`,
               display: "block",
               margin: "0 auto",
             }}
@@ -109,7 +109,7 @@ export default function LoginPage() {
             style={{
               fontSize: "26px",
               fontWeight: 700,
-              color: COLORS.navy,
+              color: COLORS.heading,
               margin: "12px 0 0",
             }}
           >
@@ -119,7 +119,7 @@ export default function LoginPage() {
             style={{
               fontSize: "17px",
               fontWeight: 600,
-              color: "#333",
+              color: COLORS.tagline,
               marginTop: "2px",
             }}
           >
@@ -156,7 +156,7 @@ export default function LoginPage() {
                 display: "flex",
                 gap: "12px",
                 alignItems: "flex-start",
-                background: "#fff",
+                background: COLORS.card,
                 border: `1px solid ${COLORS.borderSoft}`,
                 borderRadius: "12px",
                 padding: "12px 14px",
@@ -165,14 +165,18 @@ export default function LoginPage() {
               <div style={{ fontSize: "22px", lineHeight: 1 }}>{f.icon}</div>
               <div>
                 <div
-                  style={{ fontSize: "14px", fontWeight: 600, color: "#222" }}
+                  style={{
+                    fontSize: "14px",
+                    fontWeight: 600,
+                    color: COLORS.text,
+                  }}
                 >
                   {f.en}
                 </div>
                 <div
                   style={{
                     fontSize: "13px",
-                    color: COLORS.primary,
+                    color: COLORS.primaryText,
                     marginTop: "1px",
                   }}
                 >
@@ -202,16 +206,16 @@ export default function LoginPage() {
             padding: "13px",
             fontSize: "15px",
             borderRadius: "12px",
-            border: "1px solid #dadce0",
+            border: `1px solid ${COLORS.googleBorder}`,
             cursor: "pointer",
-            background: "#fff",
+            background: COLORS.googleFill,
             fontWeight: 500,
-            color: "#3c4043",
+            color: COLORS.googleText,
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
             gap: "10px",
-            boxShadow: "0 1px 3px rgba(0,0,0,0.06)",
+            boxShadow: `0 1px 3px ${COLORS.shadowSoft}`,
           }}
         >
           <GoogleG />
@@ -231,7 +235,7 @@ export default function LoginPage() {
         {error && (
           <p
             style={{
-              color: "#c00",
+              color: COLORS.signInError,
               fontSize: "13px",
               textAlign: "center",
               marginTop: "10px",
@@ -247,7 +251,7 @@ export default function LoginPage() {
             style={{
               display: "inline-block",
               fontSize: "13px",
-              color: COLORS.primaryDark,
+              color: COLORS.link,
               textDecoration: "underline",
               padding: "13px 10px",
             }}

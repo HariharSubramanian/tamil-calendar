@@ -37,6 +37,7 @@ falls that day. Built for personal and family use.
 - **Daily email digest** — one email at 06:00 in each user's own time zone, listing
   that day's reminders. Email can be switched off for one reminder on its form, or for
   the whole account in Settings. See [functions/README.md](functions/README.md).
+- **Dark mode** — Automatic, Light or Dark in Settings, remembered on each device.
 - **Installable PWA** — manifest + icons; runs standalone on a phone home screen.
 - **Google sign-in**; the landing page is bilingual (Tamil + English).
 - **Privacy** — a page in English and Tamil says what is saved and who can see it, and
@@ -50,7 +51,7 @@ falls that day. Built for personal and family use.
 | ---------- | -------------------------------------------------------------------------------------------- |
 | UI         | React 19, React Router 7 (`BrowserRouter`)                                                   |
 | Build      | Vite 8, `@vitejs/plugin-react`                                                               |
-| Styling    | Tailwind CSS 4, layout in `src/index.css`, inline styles, colours in `src/theme/colors.js`   |
+| Styling    | Tailwind CSS 4, layout and colours in `src/index.css`, inline styles with names from `src/theme/colors.js` |
 | Icons      | `lucide-react`                                                                               |
 | Panchangam | `@ishubhamx/panchangam-js` (Sankranti + sunrise nakshatra, anchored to Chennai)              |
 | Backend    | Firebase — Auth (Google), Cloud Firestore, Hosting, Cloud Functions (v2)                     |
@@ -114,7 +115,7 @@ npm run dev
 
 | Command                    | What it tests                                                                              |
 | -------------------------- | ------------------------------------------------------------------------------------------ |
-| `npm test`                 | date and email rules; quick, needs nothing else                                            |
+| `npm test`                 | date and email rules, and where colours are written; quick, needs nothing else             |
 | `npm run test:integration` | saving and loading, `firestore.rules`, the real daily email function, the live build       |
 | `npm run test:screens`     | every screen in Chromium, at phone and computer sizes, offline and online (Playwright)     |
 | `npm run test:all`         | everything above                                                                           |
@@ -153,7 +154,7 @@ All app routes are defined in `src/main.jsx`. Everything except `/` and `/privac
 | `/calendar`       | `CalendarPage`  | Reminders-only month calendar.                                                       |
 | `/reminders/add`  | `AddReminder`   | Add a reminder. `?edit=<id>` reuses the same form to edit. Opened from a day of the calendar, it returns to that day. |
 | `/reminders/list` | `RemindersList` | All reminders, sorted by next occurrence.                                            |
-| `/settings`       | `Settings`      | Main email switch, reminders with email off, "Sign out" and "Delete my account".     |
+| `/settings`       | `Settings`      | Appearance and month effect (this device only), main email switch, reminders with email off, "Sign out" and "Delete my account". |
 | `/privacy`        | `Privacy`       | What is saved and who can see it, in English and Tamil. Opens without signing in.    |
 | `*`               | —               | Redirects to `/`.                                                                    |
 
@@ -172,8 +173,30 @@ width of the window: one column below 900px (up to 640px wide), and the laptop l
   104px), so six weeks fit. Each date box then measures itself (container queries): from
   85x62px it shows words, from 85x75px two names, and below that a dot. If you change the
   space above or below the month, change the `220px` in `src/index.css` too.
-- `tests/screens/layout.spec.js` checks every page at six widths: nothing cut off, text
-  contrast of 4.5:1, form borders of 3:1, and everything you can tap at least 44px high.
+- `tests/screens/bothModes.spec.js` checks every screen in light and dark at six widths:
+  nothing cut off, text contrast of 4.5:1, form borders and switches of 3:1, and everything
+  you can tap at least 44px high. The screens are listed in `everyScreen.js`.
+- The width is asked in the same words in `src/index.css` and `useIsLaptop.js`, so that a
+  very old browser, which doesn't understand them, gets the phone layout from both.
+
+### Light and dark
+
+- The values of all colours are at the top of `src/index.css`, light and then dark.
+  `src/theme/colors.js` gives each one a name for one job. Never write a colour anywhere
+  else: `tests/colours.test.js` fails. Only the Google "G" and the dark layer behind the
+  delete dialog are exceptions.
+- The small script in `index.html` sets `data-mode`, `color-scheme` and `theme-color` before
+  the first paint. `src/theme/appearance.js` calls the same script when the choice or the
+  device changes. The page colour of dark mode is in both `index.html` and `src/index.css`.
+- The choice is in `localStorage` (`ninaivootal-appearance`), never in Firestore. So is the
+  month effect (`ninaivootal-month-effect`). See `src/utils/deviceChoice.js`.
+
+### When the month changes
+
+`src/utils/monthEffects.js` is a table of the effects, and `src/hooks/useMonthEffect.js` runs
+them: it puts a copy of the old dates over or under the new ones, moves them, and removes
+the copy. To add an effect, add a row to the table. The screen tests ask for less motion, so
+that the copy can't confuse them; only `tests/screens/monthEffect.spec.js` switches it on.
 
 ### Tamil dates
 

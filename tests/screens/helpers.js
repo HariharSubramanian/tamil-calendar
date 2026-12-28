@@ -150,6 +150,24 @@ export async function openList(page) {
   await expect(page.getByRole("heading", { name: "Reminders", exact: true })).toBeVisible();
 }
 
+// Real touches, sent through Chromium itself.
+// `fingers`: for each finger, where it goes: [[x, y], [x, y]].
+export async function drag(page, ...fingers) {
+  const cdp = await page.context().newCDPSession(page);
+  const at = (part) =>
+    fingers.map(([[x1, y1], [x2, y2]], id) => ({
+      id,
+      x: x1 + (x2 - x1) * part,
+      y: y1 + (y2 - y1) * part,
+    }));
+  const send = (type, touchPoints) =>
+    cdp.send("Input.dispatchTouchEvent", { type, touchPoints });
+  await send("touchStart", at(0));
+  for (let i = 1; i <= 8; i++) await send("touchMove", at(i / 8));
+  await send("touchEnd", []);
+  await cdp.detach();
+}
+
 // Nothing may stick out sideways, on a phone or a computer.
 export async function expectToFit(page) {
   const extra = await page.evaluate(

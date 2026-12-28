@@ -4,24 +4,24 @@ import { COLORS } from "../theme/colors";
 
 const KINDS = {
   main: {
-    background: COLORS.primary,
-    color: COLORS.white,
-    borderColor: COLORS.primary,
+    background: COLORS.primaryFill,
+    color: COLORS.onFill,
+    borderColor: COLORS.primaryFill,
   },
   plain: {
-    background: COLORS.white,
+    background: COLORS.card,
     color: COLORS.text,
     borderColor: COLORS.borderForm,
   },
   danger: {
-    background: COLORS.white,
-    color: COLORS.danger,
-    borderColor: COLORS.danger,
+    background: COLORS.card,
+    color: COLORS.dangerText,
+    borderColor: COLORS.dangerText,
   },
   dangerFilled: {
-    background: COLORS.danger,
-    color: COLORS.white,
-    borderColor: COLORS.danger,
+    background: COLORS.dangerFill,
+    color: COLORS.onFill,
+    borderColor: COLORS.dangerFill,
   },
 };
 

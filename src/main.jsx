@@ -9,6 +9,7 @@ import AddReminder from "./pages/AddReminder";
 import RemindersList from "./pages/RemindersList";
 import Settings from "./pages/Settings";
 import Privacy from "./pages/Privacy";
+import "./theme/appearance";
 import "./index.css";
 
 function PrivateRoute({ children }) {

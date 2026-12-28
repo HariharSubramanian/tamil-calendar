@@ -1,6 +1,6 @@
 // ===========================================================================
 // src/pages/Settings.jsx
-// The main email switch, which the daily email function reads to decide who gets
+// How the app looks on this device. Then the main email switch, which the daily email function reads to decide who gets
 // an email, and the reminders whose own switch is off; that is changed on each
 // reminder. At the bottom, "Sign out", privacy and "Delete my account", which are
 // there even when the rest is loading or could not be loaded.
@@ -15,12 +15,17 @@ import LoadingScreen from "../components/LoadingScreen";
 import LoadError from "../components/LoadError";
 import SwitchRow from "../components/SwitchRow";
 import AccountSection from "../components/AccountSection";
+import AppearanceSection from "../components/AppearanceSection";
 import Page from "../components/Page";
 import { COLORS } from "../theme/colors";
 
 export default function Settings() {
   return (
     <Page>
+      <h2 style={{ fontSize: "20px", fontWeight: 600, marginBottom: "16px" }}>
+        Settings
+      </h2>
+      <AppearanceSection />
       <EmailSettings />
       <div style={{ marginTop: "28px" }}>
         <SignOutButton />
@@ -89,10 +94,6 @@ function EmailSettings() {
 
   return (
     <>
-      <h2 style={{ fontSize: "20px", fontWeight: 600, marginBottom: "16px" }}>
-        Settings
-      </h2>
-
       <SwitchRow
         label="Email reminders"
         description={`A single morning email listing anything happening that day, sent to ${user?.email}.`}
@@ -103,7 +104,7 @@ function EmailSettings() {
 
       {error && (
         <p
-          style={{ color: COLORS.danger, fontSize: "13px", marginTop: "10px" }}
+          style={{ color: COLORS.dangerText, fontSize: "13px", marginTop: "10px" }}
         >
           {error}
         </p>
@@ -122,7 +123,7 @@ function EmailSettings() {
       {listFailed ? (
         <p
           role="alert"
-          style={{ color: COLORS.danger, fontSize: "13px", marginTop: "6px" }}
+          style={{ color: COLORS.dangerText, fontSize: "13px", marginTop: "6px" }}
         >
           Could not load this list. Please check your connection and try again.
         </p>

@@ -77,7 +77,7 @@ export default function LoadingScreen({
             cy="36"
             r="32"
             fill="none"
-            stroke={COLORS.primaryBg}
+            style={{ stroke: COLORS.tint }}
             strokeWidth="5"
           />
           <circle
@@ -85,7 +85,7 @@ export default function LoadingScreen({
             cy="36"
             r="32"
             fill="none"
-            stroke={COLORS.primary}
+            style={{ stroke: COLORS.primaryText }}
             strokeWidth="5"
             strokeLinecap="round"
             strokeDasharray="50 200"

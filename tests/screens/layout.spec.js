@@ -14,12 +14,9 @@ import {
   star,
   test,
 } from "./helpers.js";
+import { LONG, ONE_WORD, TAMIL } from "./everyScreen.js";
 import { expectGoodPage } from "./goodPage.js";
 
-const LONG = "Venkatasubramaniaswamy Balasubrahmanyan Thiruvenkatanathan's grandson";
-const ONE_WORD = "Aaaaaaaaaabbbbbbbbbbccccccccccddddddddddeeeeeeeeeeffffffffff";
-const TAMIL =
-  "கோயம்புத்தூர் பெரியம்மாவின் மூத்த மகள் காமாட்சியின் அறுபதாம் பிறந்தநாள் விழா";
 const MENU = ["Calendar", "Reminders", "Settings"];
 
 const SIZES = [

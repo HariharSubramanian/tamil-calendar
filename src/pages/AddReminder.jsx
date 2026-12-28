@@ -31,28 +31,13 @@ import {
   yearProblem,
 } from "../utils/reminderDates";
 import Button from "../components/Button";
+import ChoiceButton from "../components/ChoiceButton";
+import Field from "../components/Field";
 import LoadError from "../components/LoadError";
 import Page from "../components/Page";
 import SwitchRow from "../components/SwitchRow";
 import { COLORS } from "../theme/colors";
-
-const input = {
-  width: "100%",
-  minHeight: "46px",
-  padding: "10px 12px",
-  fontSize: "16px", // an iPhone zooms in on anything smaller
-  borderRadius: "8px",
-  border: `1px solid ${COLORS.borderForm}`,
-  background: COLORS.white,
-  marginTop: "4px",
-};
-const label = {
-  fontSize: "14px",
-  fontWeight: 500,
-  color: "#444",
-  marginTop: "12px",
-  display: "block",
-};
+import { formBox, formLabel } from "../theme/formStyles";
 
 // The message used when the user leaves Alert Message blank.
 function automaticMessage({ type, occasion, label }) {
@@ -72,25 +57,12 @@ function dateProblem({ day, month, year, occasion }) {
   return year == null ? "" : yearProblem({ day, month, year, occasion });
 }
 
-// A label linked to its box: `children` receives the id the box must have.
-function Field({ text, style, children }) {
-  const id = useId();
-  return (
-    <div style={style}>
-      <label htmlFor={id} style={label}>
-        {text}
-      </label>
-      {children(id)}
-    </div>
-  );
-}
-
 // A heading for a row of "pick one" buttons.
 function Choices({ text, children }) {
   const id = useId();
   return (
     <div role="group" aria-labelledby={id}>
-      <div id={id} style={label}>
+      <div id={id} style={formLabel}>
         {text}
       </div>
       <div style={{ display: "flex", gap: "8px", marginTop: "4px" }}>
@@ -283,48 +255,34 @@ function ReminderForm({ editId, calendarDate }) {
     }
   }
 
-  // One button in a "pick one" row. `locked`: the kind can't change on an edit.
-  const choiceBtn =
-    (chosen, choose, color, background, locked) => (val, text) => (
-      <button
-        type="button"
-        key={val}
-        onClick={() => choose(val)}
-        aria-pressed={chosen === val}
-        disabled={locked}
-        style={{
-          flex: 1,
-          minHeight: "46px",
-          padding: "8px",
-          fontSize: "14px",
-          fontWeight: 500,
-          cursor: locked ? "not-allowed" : "pointer",
-          opacity: locked && chosen !== val ? 0.5 : 1,
-          border:
-            chosen === val
-              ? `2px solid ${color}`
-              : `1px solid ${COLORS.borderForm}`,
-          background: chosen === val ? background : COLORS.white,
-          color: chosen === val ? color : COLORS.textMuted,
-          borderRadius: "8px",
-        }}
-      >
-        {text}
-      </button>
-    );
-  const typeBtn = choiceBtn(
-    type,
-    setType,
-    COLORS.primary,
-    COLORS.primaryBg,
-    !!editId,
+  // Navy, unlike the kind of reminder above them.
+  const navy = { color: COLORS.heading, background: COLORS.navyTint };
+  const typeBtn = (value, text) => (
+    <ChoiceButton
+      chosen={type === value}
+      onClick={() => setType(value)}
+      disabled={!!editId} // the kind can't change on an edit
+    >
+      {text}
+    </ChoiceButton>
   );
-  const occBtn = choiceBtn(occasion, setOccasion, COLORS.navy, COLORS.navyBg);
-  const repeatBtn = choiceBtn(
-    starRepeat,
-    setStarRepeat,
-    COLORS.navy,
-    COLORS.navyBg,
+  const occBtn = (value, text) => (
+    <ChoiceButton
+      {...navy}
+      chosen={occasion === value}
+      onClick={() => setOccasion(value)}
+    >
+      {text}
+    </ChoiceButton>
+  );
+  const repeatBtn = (value, text) => (
+    <ChoiceButton
+      {...navy}
+      chosen={starRepeat === value}
+      onClick={() => setStarRepeat(value)}
+    >
+      {text}
+    </ChoiceButton>
   );
 
   // No form without the saved reminder: saving a blank one would replace it.
@@ -372,7 +330,7 @@ function ReminderForm({ editId, calendarDate }) {
             {(id) => (
               <input
                 id={id}
-                style={input}
+                style={formBox}
                 value={label_}
                 onChange={(e) => setLabel(e.target.value)}
                 placeholder={
@@ -394,7 +352,7 @@ function ReminderForm({ editId, calendarDate }) {
                   {(id) => (
                     <input
                       id={id}
-                      style={input}
+                      style={formBox}
                       type="number"
                       min="1"
                       max="31"
@@ -408,7 +366,7 @@ function ReminderForm({ editId, calendarDate }) {
                   {(id) => (
                     <select
                       id={id}
-                      style={input}
+                      style={formBox}
                       value={month}
                       onChange={(e) => setMonth(e.target.value)}
                     >
@@ -432,7 +390,7 @@ function ReminderForm({ editId, calendarDate }) {
                 {(id) => (
                   <input
                     id={id}
-                    style={input}
+                    style={formBox}
                     type="number"
                     value={year}
                     onChange={(e) => setYear(e.target.value)}
@@ -449,7 +407,7 @@ function ReminderForm({ editId, calendarDate }) {
                 {(id) => (
                   <select
                     id={id}
-                    style={input}
+                    style={formBox}
                     value={tamilMonth}
                     onChange={(e) => setTamilMonth(e.target.value)}
                   >
@@ -465,7 +423,7 @@ function ReminderForm({ editId, calendarDate }) {
                 {(id) => (
                   <select
                     id={id}
-                    style={input}
+                    style={formBox}
                     value={tamilStar}
                     onChange={(e) => setTamilStar(e.target.value)}
                   >
@@ -494,7 +452,7 @@ function ReminderForm({ editId, calendarDate }) {
             {(id) => (
               <input
                 id={id}
-                style={input}
+                style={formBox}
                 value={alertMessage}
                 onChange={(e) => setAlertMessage(e.target.value)}
                 placeholder="e.g. Wish Amma!"
@@ -518,7 +476,7 @@ function ReminderForm({ editId, calendarDate }) {
           {error && (
             <p
               style={{
-                color: COLORS.danger,
+                color: COLORS.dangerText,
                 fontSize: "14px",
                 marginTop: "10px",
               }}

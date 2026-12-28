@@ -149,6 +149,7 @@ export default function RemindersList() {
       key={r.id}
       className="user-text"
       style={{
+        background: COLORS.card,
         border: `1px solid ${COLORS.border}`,
         borderRadius: "10px",
         padding: "12px",
@@ -177,13 +178,13 @@ export default function RemindersList() {
             </span>
             {days != null && tag(countdown(days), REMINDER.text, REMINDER.bg)}
             {r.emailMe === false &&
-              tag("Email off", COLORS.navy, COLORS.navyBg)}
+              tag("Email off", COLORS.heading, COLORS.navyTint)}
           </span>
           <span
             style={{
               display: "block",
               fontSize: "14px",
-              color: COLORS.navy,
+              color: COLORS.heading,
               marginTop: "2px",
             }}
           >
@@ -193,7 +194,7 @@ export default function RemindersList() {
             style={{
               display: "block",
               fontSize: "13px",
-              color: next ? COLORS.textMuted : COLORS.danger,
+              color: next ? COLORS.textMuted : COLORS.dangerText,
               marginTop: "3px",
             }}
           >
@@ -206,7 +207,7 @@ export default function RemindersList() {
           className="button card-button"
           aria-label={`Edit ${r.label}`}
           onClick={() => navigate(`/reminders/add?edit=${r.id}`)}
-          style={{ color: COLORS.primary }}
+          style={{ color: COLORS.primaryText }}
         >
           <Pencil size={18} aria-hidden="true" />
           <span className="card-button-word">Edit</span>
@@ -215,7 +216,7 @@ export default function RemindersList() {
           className="button card-button"
           aria-label={`Delete ${r.label}`}
           onClick={() => askToDelete(r.id)}
-          style={{ color: COLORS.danger }}
+          style={{ color: COLORS.dangerText }}
         >
           <Trash2 size={18} aria-hidden="true" />
           <span className="card-button-word">Delete</span>
@@ -226,12 +227,18 @@ export default function RemindersList() {
           style={{
             marginTop: "10px",
             padding: "10px",
-            background: COLORS.dangerBg,
-            border: "1px solid #f3c0c0",
+            background: COLORS.dangerPanel,
+            border: `1px solid ${COLORS.dangerPanelBorder}`,
             borderRadius: "8px",
           }}
         >
-          <div style={{ fontSize: "14px", color: "#a33", marginBottom: "8px" }}>
+          <div
+            style={{
+              fontSize: "14px",
+              color: COLORS.dangerPanelText,
+              marginBottom: "8px",
+            }}
+          >
             Delete “{r.label}”? This can’t be undone.
           </div>
           {deleteFailed && (
@@ -240,7 +247,7 @@ export default function RemindersList() {
               style={{
                 fontSize: "14px",
                 fontWeight: 600,
-                color: "#a33",
+                color: COLORS.dangerPanelText,
                 marginBottom: "8px",
               }}
             >
@@ -270,7 +277,7 @@ export default function RemindersList() {
   const heading = {
     fontSize: "13px",
     fontWeight: 600,
-    color: COLORS.primary,
+    color: COLORS.primaryText,
     textTransform: "uppercase",
     letterSpacing: "0.04em",
     margin: "20px 0 8px",
