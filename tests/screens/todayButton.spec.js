@@ -143,19 +143,28 @@ for (const mode of ["light", "dark"]) {
         expect(add.x + add.width).toBeLessThanOrEqual(width >= 280 ? width - 16 : width);
         for (const { width: w, height: h } of [box, add]) expect(Math.min(w, h)).toBeGreaterThanOrEqual(44);
 
+        // Choosing the 12th brings Today back, and "+ Add" to the place measured above.
+        const chooseThe12th = async () => {
+          await dateBox(page, 12).click();
+          await expect(page.getByText("Tuesday, 12 January 2027")).toBeVisible();
+          await expect(today(page)).toBeVisible();
+        };
         // Real taps, near both ends of each button.
         for (const x of [box.x + 4, box.x + box.width - 4]) {
           await page.touchscreen.tap(x, box.y + box.height / 2);
           await expect(today(page)).toHaveCount(0);
           await expect(page.getByText("Thursday, 28 January 2027")).toBeVisible();
-          await dateBox(page, 12).click();
+          await chooseThe12th();
         }
         for (const x of [add.x + 4, add.x + add.width - 4]) {
           await page.touchscreen.tap(x, add.y + add.height / 2);
           await expect(page).toHaveURL("/reminders/add");
+          // The address changes first. Until the page itself is there, the old calendar is
+          // still showing, and pressing the 12th again there would unchoose it.
+          await expect(page.getByRole("heading", { name: "Add a Reminder" })).toBeVisible();
           await page.goBack();
           await showsMonth(page, "January 2027");
-          await dateBox(page, 12).click();
+          await chooseThe12th();
         }
       });
     }
