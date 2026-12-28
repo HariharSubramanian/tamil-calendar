@@ -14,12 +14,9 @@ import {
   star,
   test,
 } from "./helpers.js";
+import { LONG, ONE_WORD, TAMIL } from "./everyScreen.js";
 import { expectGoodPage } from "./goodPage.js";
 
-const LONG = "Venkatasubramaniaswamy Balasubrahmanyan Thiruvenkatanathan's grandson";
-const ONE_WORD = "Aaaaaaaaaabbbbbbbbbbccccccccccddddddddddeeeeeeeeeeffffffffff";
-const TAMIL =
-  "கோயம்புத்தூர் பெரியம்மாவின் மூத்த மகள் காமாட்சியின் அறுபதாம் பிறந்தநாள் விழா";
 const MENU = ["Calendar", "Reminders", "Settings"];
 
 const SIZES = [
@@ -254,11 +251,11 @@ for (const { width, height, laptop } of SIZES) {
     const month = page.getByRole("heading", { name: /^[A-Z][a-z]+ 20\d\d$/ });
     await expect(month).toBeVisible();
     await expect(title).toBeVisible({ visible: !laptop });
-    await expect(button(page, "↩ Today")).toHaveCount(0);
+    await expect(button(page, "Today")).toHaveCount(0);
     await button(page, "›").click();
 
     const add = await boxOf(addLink(page));
-    const today = await boxOf(button(page, "↩ Today")); // exactly one is shown
+    const today = await boxOf(button(page, "Today")); // exactly one is shown
     if (laptop) {
       const name = await boxOf(month);
       expect(today.x).toBeGreaterThan(right(name));

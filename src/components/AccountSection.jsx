@@ -111,7 +111,7 @@ export default function AccountSection() {
           to="/privacy"
           style={{
             fontSize: "14px",
-            color: COLORS.primaryDark,
+            color: COLORS.link,
             textDecoration: "underline",
             padding: "12px 0",
           }}
@@ -143,6 +143,7 @@ export default function AccountSection() {
           border: "none",
           borderRadius: "14px",
           padding: "20px",
+          background: COLORS.card,
           color: COLORS.text,
           fontSize: "14px",
           lineHeight: 1.5,
@@ -165,7 +166,7 @@ export default function AccountSection() {
           <p
             role="alert"
             style={{
-              color: COLORS.danger,
+              color: COLORS.dangerText,
               marginTop: "10px",
               overflowWrap: "anywhere",
             }}

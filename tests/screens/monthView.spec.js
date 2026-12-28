@@ -202,7 +202,7 @@ for (const size of [...PHONES, ...LAPTOPS]) {
       const box = await monthTitle(page).boundingBox();
       return [Math.round(box.x + box.width / 2), Math.round(box.y)];
     };
-    const today = button(page, "↩ Today");
+    const today = button(page, "Today");
     await expect(today).toHaveCount(0);
     const name = await nameAt();
     await dateBox(page, 12).click();

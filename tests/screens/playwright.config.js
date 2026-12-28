@@ -23,6 +23,9 @@ export default defineConfig({
     locale: "en-IN",
     timezoneId: "Asia/Kolkata",
     screenshot: "only-on-failure",
+    // No effect when the calendar changes month: during one, the old dates are there
+    // twice. monthEffect.spec.js switches it on again.
+    contextOptions: { reducedMotion: "reduce" },
   },
   projects: [
     { name: "phone", use: devices["Pixel 7"] },

@@ -3,20 +3,145 @@
 @source not "../tests";
 
 /* ---------------------------------------------------------------------------
-   Layout only; colours are in src/theme/colors.js.
+   The colours, then the layout. src/theme/colors.js gives the colours their names.
    Below 900px: one column, menu at the bottom. From 900px: the laptop layout.
    The insets are the iPhone's home bar and, sideways, its camera notch.
    --------------------------------------------------------------------------- */
 :root {
   --menu-height: 64px;
+
+  --page: #ffffff;
+  --card: #ffffff;
+  --panel: #f4f8fc;
+  --sign-in-page: linear-gradient(180deg, #e6f1fb 0%, #ffffff 40%);
+
+  --text: #222222;
+  --text-muted: #5f6368; /* the lightest text allowed: 4.5:1 on white and light blue */
+  --form-label: #444444;
+  --tagline: #333333;
+  --heading: #1a3a5c; /* the logo's deep navy ("த") */
+
+  --border: #e5e7eb;
+  --border-soft: #eef0f2;
+  --border-form: #7a808a; /* at least 3:1 on white */
+
+  /* A deeper shade of the logo's sky blue (#3b82c4), so that white text on it, and
+     it as text on white, are easy to read. */
+  --primary-fill: #2c6ba6;
+  --primary-text: #2c6ba6;
+  --link: #1f4f7d;
+  --tint: #e6f1fb;
+  --tint-text: #2c6ba6;
+  --navy-tint: #e3e9f0;
+
+  --on-fill: #ffffff;
+  --knob: #ffffff;
+  --switch-off: #8a8f98;
+
+  --danger-text: #c0392b;
+  --danger-fill: #c0392b;
+  --danger-panel: #fff5f5;
+  --danger-panel-border: #f3c0c0;
+  --danger-panel-text: #aa3333;
+  --sign-in-error: #cc0000;
+
+  --google-fill: #ffffff;
+  --google-border: #dadce0;
+  --google-text: #3c4043;
+
+  --shadow: rgba(0, 0, 0, 0.12);
+  --shadow-soft: rgba(0, 0, 0, 0.06);
+
+  /* A brighter azure, so that reminders stay visible within the blues. */
+  --reminder-dot: #2e9bd6;
+  --reminder-text: #1c6fa0;
+  --reminder-text-on-panel: #1c6fa0;
+  --reminder-line: #2e9bd633;
+
+  --selected: #1a3a5c;
+  --on-selected: #ffffff;
+  --selected-line: #2c6ba644;
+
+  /* The sheet of dates that moves when the month changes. */
+  --sheet-edge: #e5e7eb;
+  --sheet-shadow: rgba(0, 0, 0, 0.2);
 }
 
-/* A sideways swipe on the calendar must not also be the browser's Back. */
+/* Set by the script in index.html. */
+:root[data-mode="dark"] {
+  --page: #10171f;
+  --card: #18222d;
+  --panel: #18222d;
+  --sign-in-page: #10171f;
+
+  --text: #e8edf2;
+  --text-muted: #a9b4c0;
+  --form-label: #c9d2db;
+  --tagline: #e8edf2;
+  --heading: #a5d0f5;
+
+  --border: #2e3b49;
+  --border-soft: #2e3b49;
+  --border-form: #7d8a98;
+
+  --primary-text: #8cc0ee;
+  --link: #8cc0ee;
+  --tint: #1d344a;
+  --tint-text: #a5d0f5;
+  --navy-tint: #26384a;
+
+  --switch-off: #7d8a98;
+
+  --danger-text: #ff9a8f;
+  --danger-panel: #35201f;
+  --danger-panel-border: #7a3f3a;
+  --danger-panel-text: #ff9a8f;
+  --sign-in-error: #ff9a8f;
+
+  --google-fill: #131314;
+  --google-border: #8e918f;
+  --google-text: #e3e3e3;
+
+  --reminder-dot: #5bb4e8;
+  --reminder-text: #a5d0f5;
+  --reminder-text-on-panel: #8cc0ee;
+  --reminder-line: #5bb4e833;
+
+  --selected: #8cc0ee;
+  --on-selected: #10171f;
+  --selected-line: #8cc0ee44;
+
+  --sheet-edge: #7d8a98;
+  --sheet-shadow: rgba(0, 0, 0, 0.8);
+}
+
+/* Light mode keeps the browser's own focus ring. */
+:root[data-mode="dark"] :focus-visible {
+  outline: 2px solid var(--primary-text);
+  outline-offset: 2px;
+}
+/* The menu fills its bar, so its ring goes inside. */
+:root[data-mode="dark"] .menu-link:focus-visible {
+  outline-offset: -2px;
+}
+/* A date's ring is drawn over the dates beside it. */
+:root[data-mode="dark"] .day:focus-visible,
+:root[data-mode="dark"] .day-box:focus-within {
+  z-index: 1;
+}
+
 html {
+  /* A sideways swipe on the calendar must not also be the browser's Back. */
   overscroll-behavior-x: none;
+  /* Moving with the Tab key never leaves something behind the menu. */
+  scroll-padding-bottom: calc(
+    var(--menu-height) + env(safe-area-inset-bottom) + 8px
+  );
 }
 
 body {
+  background: var(--page);
+  color: var(--text);
   font-family: "Noto Sans Tamil", system-ui, sans-serif;
   padding: env(safe-area-inset-top) env(safe-area-inset-right)
     env(safe-area-inset-bottom) env(safe-area-inset-left);
@@ -47,9 +172,9 @@ body {
   overflow-wrap: anywhere;
 }
 
-/* Tailwind makes these too pale to read. The colour is textMuted. */
+/* Tailwind makes these too pale to read. */
 ::placeholder {
-  color: #5f6368;
+  color: var(--text-muted);
   opacity: 1;
 }
 
@@ -107,19 +232,11 @@ body {
 .layout {
   padding-bottom: var(--menu-height);
 }
-@media (width < 900px) {
-  /* Moving with the Tab key never leaves something behind the menu. */
-  html {
-    scroll-padding-bottom: calc(
-      var(--menu-height) + env(safe-area-inset-bottom) + 8px
-    );
-  }
-  .layout-form {
-    padding-bottom: 0;
-  }
-  .layout-form .menu {
-    display: none;
-  }
+.layout-form {
+  padding-bottom: 0;
+}
+.layout-form .menu {
+  display: none;
 }
 
 /* Calendar */
@@ -127,11 +244,47 @@ body {
   font-size: clamp(16px, 5vw, 20px);
   white-space: nowrap;
 }
+/* The days of the week, and below them the dates. */
 .month-grid {
+  margin-top: 12px;
+}
+.month-row,
+.month-dates {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 2px;
-  margin-top: 12px;
+}
+.month-sheets {
+  position: relative;
+  margin-top: 2px;
+}
+/* While the month changes; see src/hooks/useMonthEffect.js. The taps go to the box
+   itself, so that a swipe still works. */
+.month-moving {
+  overflow: hidden;
+}
+.month-moving * {
+  pointer-events: none;
+}
+.month-folding {
+  perspective: 2200px;
+}
+.month-top {
+  position: relative;
+  z-index: 1;
+  background: var(--page);
+  outline: 1px solid var(--sheet-edge);
+  outline-offset: -1px;
+  box-shadow: 0 0 28px 4px var(--sheet-shadow);
+  backface-visibility: hidden;
+}
+/* One of several pages: its shadow comes when it starts to move. */
+.month-flipping {
+  box-shadow: none;
+}
+.month-copy {
+  position: absolute;
+  inset: 0 0 auto;
 }
 .day-box {
   display: contents;
@@ -151,10 +304,21 @@ body {
 .day-today .day-number {
   font-weight: 600;
 }
+/* The ring around today is drawn over the dates beside it. */
+.day-ringing,
+.day-ringing .day {
+  z-index: 1;
+}
 .day-dots {
   display: flex;
   gap: 3px;
   margin-top: 3px;
+}
+/* With the small calendar in "Today", "+ Add" would go off the edge. */
+@media (width < 310px) {
+  .today-picture {
+    display: none;
+  }
 }
 .only-laptop,
 .day-more,
@@ -190,7 +354,12 @@ body {
   display: none;
 }
 
+/* The only question about which layout to show. A browser too old to understand it
+   gets the whole phone layout; src/hooks/useIsLaptop.js asks the same, word for word. */
 @media (width >= 900px) {
+  html {
+    scroll-padding-bottom: 0;
+  }
   .page-wide {
     max-width: 1180px;
   }
@@ -203,6 +372,10 @@ body {
 
   .layout {
     padding-bottom: 0;
+  }
+  .menu,
+  .layout-form .menu {
+    display: block;
   }
   .menu {
     position: static;
@@ -276,9 +449,10 @@ body {
   /* Six rows of dates always fit in the window: 220px is everything above and
      below them (the menu, the headings, the gaps and the edges of the page). */
   .month-grid {
-    grid-template-rows: auto;
-    grid-auto-rows: clamp(60px, (100vh - 220px) / 6, 104px);
     margin-top: 8px;
+  }
+  .month-dates {
+    grid-auto-rows: clamp(60px, (100vh - 220px) / 6, 104px);
   }
   /* The contents can't change the size of the box, and are chosen by it below. */
   .day-box {
@@ -295,7 +469,7 @@ body {
     height: 100%;
     min-height: 0;
     padding: 4px 5px 3px;
-    border-color: var(--day-line);
+    border-color: var(--border);
   }
   .day-today {
     padding: 3px 4px 2px; /* its border is 1px thicker */

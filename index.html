@@ -4,6 +4,31 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/png" href="/icons/icon-192.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#2C6BA6" />
+    <script>
+      // Light or dark, before the first paint. src/theme/appearance.js uses it too.
+      window.showAppearance = function (choice) {
+        var dark =
+          choice === "dark" ||
+          (choice !== "light" &&
+            window.matchMedia("(prefers-color-scheme: dark)").matches);
+        var root = document.documentElement;
+        root.setAttribute("data-mode", dark ? "dark" : "light");
+        root.style.colorScheme = dark ? "dark" : "light"; // the browser's own parts
+        document
+          .querySelector('meta[name="theme-color"]')
+          .setAttribute("content", dark ? "#10171F" : "#2C6BA6");
+      };
+      (function () {
+        var choice;
+        try {
+          choice = localStorage.getItem("ninaivootal-appearance");
+        } catch (e) {
+          // Storage is blocked: automatic.
+        }
+        window.showAppearance(choice);
+      })();
+    </script>
     <title>நினைவூட்டல்கள் - Reminders</title>
 
     <!-- Noto Sans Tamil font -->
@@ -16,7 +41,6 @@
 
     <!-- PWA -->
     <link rel="manifest" href="/manifest.json" />
-    <meta name="theme-color" content="#2C6BA6" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <link rel="apple-touch-icon" href="/icons/icon-192.png" />
   </head>

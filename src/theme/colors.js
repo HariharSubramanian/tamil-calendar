@@ -1,41 +1,69 @@
 // ===========================================================================
 // src/theme/colors.js
-// Single source of truth for the app's colors, derived from the logo icon.
-// All-blue/navy palette (no warm accent). Change a value here -> updates everywhere.
+// The names of the app's colours. Their values, light and dark, are together at the
+// top of src/index.css. Each name is one job, so that light and dark can differ: a
+// filled button and a link are the same blue in light mode, but not in dark mode.
 // ===========================================================================
 
 export const COLORS = {
-  // Primary — a deeper shade of the logo's sky blue (#3B82C4), so that white text
-  // on it, and it as text on white, are easy to read.
-  primary: "#2C6BA6",
-  primaryDark: "#1F4F7D", // links
-  primaryBg: "#E6F1FB", // soft blue tint (banners, reminder-day cells)
+  // Backgrounds
+  card: "var(--card)", // cards, form boxes, the menu, plain buttons
+  panel: "var(--panel)", // under the heading of the chosen day
+  signInPage: "var(--sign-in-page)", // fades from light blue in light mode
 
-  // Strong — the logo's deep navy ("த"). Selected day, today, emphasis.
-  navy: "#1A3A5C",
-  navyBg: "#E3E9F0",
+  // Text
+  text: "var(--text)",
+  textMuted: "var(--text-muted)",
+  formLabel: "var(--form-label)",
+  tagline: "var(--tagline)", // on the sign-in page
+  heading: "var(--heading)", // navy
 
-  // Reminder marker — a brighter azure so reminders stay visible within the blues.
-  reminder: "#2E9BD6",
-  reminderDark: "#1C6FA0", // reminder text on light bg
+  // Lines
+  border: "var(--border)",
+  borderSoft: "var(--border-soft)",
+  borderForm: "var(--border-form)", // boxes and buttons
 
-  // Neutrals
-  white: "#FFFFFF",
-  text: "#222222",
-  textMuted: "#5F6368", // the lightest text allowed: 4.5:1 on white and light blue
-  border: "#E5E7EB",
-  borderSoft: "#EEF0F2",
-  borderForm: "#7A808A", // boxes and buttons; at least 3:1 on white
-  switchOff: "#8A8F98", // a switch that is off; dark enough to see on white
-  danger: "#C0392B", // delete actions and errors
-  dangerBg: "#FFF5F5",
+  // Blue
+  primaryFill: "var(--primary-fill)", // filled buttons, a switch that is on
+  primaryText: "var(--primary-text)", // text, lines and the loading ring
+  link: "var(--link)",
+  tint: "var(--tint)", // light blue
+  tintText: "var(--tint-text)", // what is chosen in the menu and on the form
+  navyTint: "var(--navy-tint)", // its text is `heading`
+
+  onFill: "var(--on-fill)", // text on a filled button
+  knob: "var(--knob)",
+  switchOff: "var(--switch-off)",
+
+  // Errors and deleting
+  dangerText: "var(--danger-text)",
+  dangerFill: "var(--danger-fill)",
+  dangerPanel: "var(--danger-panel)",
+  dangerPanelBorder: "var(--danger-panel-border)",
+  dangerPanelText: "var(--danger-panel-text)",
+  signInError: "var(--sign-in-error)",
+
+  // Google's own colours for its button
+  googleFill: "var(--google-fill)",
+  googleBorder: "var(--google-border)",
+  googleText: "var(--google-text)",
+
+  shadow: "var(--shadow)",
+  shadowSoft: "var(--shadow-soft)",
 };
 
-// Convenience groupings used by the calendar/reminders UI.
+// Dates with a reminder, and "Coming up".
 export const REMINDER = {
-  bg: COLORS.primaryBg, // light-blue day-cell / banner background
-  dot: COLORS.reminder, // brighter azure marker
-  text: COLORS.reminderDark, // readable reminder text
+  bg: COLORS.tint,
+  dot: "var(--reminder-dot)",
+  text: "var(--reminder-text)", // on `bg`
+  textOnPanel: "var(--reminder-text-on-panel)",
+  line: "var(--reminder-line)", // see-through
 };
 
-export const SELECTED = COLORS.navy; // selected day / today accent
+// The chosen day, and the outline of today.
+export const SELECTED = {
+  bg: "var(--selected)",
+  text: "var(--on-selected)", // text and dots on `bg`
+  line: "var(--selected-line)", // see-through; around the panel of the chosen day
+};

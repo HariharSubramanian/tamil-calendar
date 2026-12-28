@@ -21,13 +21,20 @@ function findProblems() {
   };
   const over = ([r, g, b, a], back) =>
     [r, g, b].map((c, i) => c * a + back[i] * (1 - a));
+  // The real colour behind something. Nothing is assumed: a page or a dialog without
+  // its own background is a problem, because the browser would choose one.
   const behind = (e) => {
-    if (!e) return [255, 255, 255];
+    if (!e) {
+      problems.push("the page has no background of its own");
+      return [255, 0, 255];
+    }
     const style = getComputedStyle(e);
     // The sign-in page fades from light blue; that end is the harder one to read on.
     const fade = style.backgroundImage.match(/rgb\([^)]*\)/);
     const colour = read(fade ? fade[0] : style.backgroundColor);
-    return colour[3] === 1 ? colour.slice(0, 3) : over(colour, behind(e.parentElement));
+    if (colour[3] === 1) return colour.slice(0, 3);
+    if (e.tagName === "DIALOG") problems.push("the dialog has no background of its own");
+    return over(colour, behind(e.parentElement));
   };
   const light = (rgb) => {
     const [r, g, b] = rgb.map((c) => {
@@ -71,6 +78,22 @@ function findProblems() {
       const hint = contrast(getComputedStyle(e, "::placeholder").color, back);
       if (e.placeholder && hint < 4.5) problems.push(`hint contrast ${hint.toFixed(2)}: ${name(e)}`);
       if (!e.labels.length) problems.push(`no label: ${name(e)}`);
+    }
+    // "Pick one" buttons and switches: the edge, and the switch and its knob.
+    if (e.matches("[role=group] [aria-pressed], [role=switch]") && !e.disabled) {
+      const edge = contrast(style.borderTopColor, behind(e.parentElement));
+      if (edge < 3) problems.push(`border contrast ${edge.toFixed(2)}: ${name(e)}`);
+    }
+    if (e.matches("[role=switch]") && !e.disabled) {
+      const knob = e.querySelector("span > span > span:empty");
+      const track = knob.parentElement;
+      for (const [part, colour, on] of [
+        ["switch", getComputedStyle(track).backgroundColor, back],
+        ["knob", getComputedStyle(knob).backgroundColor, behind(track)],
+      ]) {
+        const ratio = contrast(colour, on);
+        if (ratio < 3) problems.push(`${part} contrast ${ratio.toFixed(2)}: ${name(e)}`);
+      }
     }
   }
   return problems;

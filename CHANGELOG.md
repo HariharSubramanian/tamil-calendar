@@ -2,6 +2,20 @@
 
 All notable changes to this project are documented here.
 
+## [1.5.6] — 2026-12-28
+
+### Added
+
+- Dark mode. "Appearance" in Settings has Automatic, Light and Dark. Automatic is the default, and follows the phone or laptop. The choice is only for that device
+- An effect when the calendar changes month, by swiping or with the arrows. "When the month changes" in Settings has Card stack (the default), Book page, Wall calendar, Tear-off sheet and No effect. Nothing moves if the device asks for less motion
+- After "Today" is pressed, the months move with the same effect, like flipping through a calendar: one page for each month, and at most four. Then a soft ring grows out of today's date and fades
+
+### Changed
+
+- "Today" looks like the other plain buttons, with a small calendar showing today's number, so "+ Add" is the only solid blue button on the calendar. With the keyboard, the focus then goes to today's date
+- "Settings" stays at the top of its page while the rest is loading, or could not be loaded
+- Very old browsers always get the whole phone layout, instead of a mix of the phone and laptop layouts
+
 ## [1.5.5] — 2026-12-28
 
 ### Added

@@ -14,7 +14,7 @@ export default function LoadError({ message, onClose }) {
       {onClose && <Button onClick={onClose}>✕ Close</Button>}
       <p
         role="alert"
-        style={{ color: COLORS.danger, fontSize: "14px", margin: "12px 0" }}
+        style={{ color: COLORS.dangerText, fontSize: "14px", margin: "12px 0" }}
       >
         {message} Nothing has been changed.
       </p>
