@@ -61,5 +61,6 @@ test("the calendar and the styles ask the same question about the width", async 
   const hook = await read("src/hooks/useIsLaptop.js");
   const [, question] = hook.match(/matchMedia\("(.+?)"\)/);
   const asked = [...css.matchAll(/@media ([^{]+) \{/g)].map((m) => m[1]);
-  assert.deepEqual(asked, [question]);
+  // The other one only hides the picture in the Today button, on very narrow screens.
+  assert.deepEqual(asked, ["(width < 310px)", question]);
 });

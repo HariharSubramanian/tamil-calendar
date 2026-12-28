@@ -1,9 +1,10 @@
 // ===========================================================================
 // src/pages/Settings.jsx
-// How the app looks on this device. Then the main email switch, which the daily email function reads to decide who gets
-// an email, and the reminders whose own switch is off; that is changed on each
-// reminder. At the bottom, "Sign out", privacy and "Delete my account", which are
-// there even when the rest is loading or could not be loaded.
+// How the app looks on this device. Then the main email switch, which the daily
+// email function reads to decide who gets an email, and the reminders whose own
+// switch is off; that is changed on each reminder. At the bottom, "Sign out", privacy
+// and "Delete my account", which are there even when the rest is loading or could not
+// be loaded.
 // ===========================================================================
 
 import { useState, useEffect } from "react";

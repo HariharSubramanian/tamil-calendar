@@ -1,5 +1,5 @@
 // "Today" on the calendar, with a small calendar showing today's number. A screen
-// reader reads only the word.
+// reader reads only the word. src/index.css hides the picture on very narrow screens.
 import Button from "./Button";
 import { COLORS } from "../theme/colors";
 
@@ -14,6 +14,7 @@ export default function TodayButton({ number, onClick }) {
         height="23"
         viewBox="0 0 22 23"
         aria-hidden="true"
+        className="today-picture"
         style={{ flex: "none" }}
       >
         <rect

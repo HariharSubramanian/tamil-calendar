@@ -314,6 +314,12 @@ body {
   gap: 3px;
   margin-top: 3px;
 }
+/* With the small calendar in "Today", "+ Add" would go off the edge. */
+@media (width < 310px) {
+  .today-picture {
+    display: none;
+  }
+}
 .only-laptop,
 .day-more,
 .day-names,
@@ -348,8 +354,8 @@ body {
   display: none;
 }
 
-/* The only question about the width. A browser too old to understand it gets the
-   whole phone layout; src/hooks/useIsLaptop.js asks the same, word for word. */
+/* The only question about which layout to show. A browser too old to understand it
+   gets the whole phone layout; src/hooks/useIsLaptop.js asks the same, word for word. */
 @media (width >= 900px) {
   html {
     scroll-padding-bottom: 0;

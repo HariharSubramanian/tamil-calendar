@@ -7,6 +7,7 @@ import {
   dateBox,
   drag,
   expect,
+  expectToFit,
   menuLink,
   test,
 } from "./helpers.js";
@@ -117,6 +118,44 @@ for (const mode of ["light", "dark"]) {
             expect(box.x + box.width).toBeLessThan(add.x);
           }
           await expectGoodPage(page);
+        }
+      });
+    }
+
+    for (const width of [260, 280, 300, 309, 310, 320]) {
+      test(`at ${width}px, Today and + Add both fit and can be tapped`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 640 });
+        await setDay(page, "2027-01-28");
+        await openCalendar(page, { effect: "none" });
+        await dateBox(page, 12).click();
+        // Only the word below 310px.
+        await expect(today(page).locator("svg")).toBeVisible({ visible: width >= 310 });
+        await expect(today(page)).toHaveAccessibleName("Today");
+        // Nothing goes off the edge. At 260px "+ Add" uses some of the page's side margin,
+        // as in v1.5.5, which expectGoodPage does not allow.
+        await expectToFit(page);
+        if (width >= 280) await expectGoodPage(page);
+        const box = await today(page).boundingBox();
+        const add = await addLink(page).boundingBox();
+        const title = await page.getByRole("heading", { name: "Calendar" }).boundingBox();
+        expect(title.x + title.width).toBeLessThan(box.x);
+        expect(box.x + box.width).toBeLessThan(add.x);
+        expect(add.x + add.width).toBeLessThanOrEqual(width >= 280 ? width - 16 : width);
+        for (const { width: w, height: h } of [box, add]) expect(Math.min(w, h)).toBeGreaterThanOrEqual(44);
+
+        // Real taps, near both ends of each button.
+        for (const x of [box.x + 4, box.x + box.width - 4]) {
+          await page.touchscreen.tap(x, box.y + box.height / 2);
+          await expect(today(page)).toHaveCount(0);
+          await expect(page.getByText("Thursday, 28 January 2027")).toBeVisible();
+          await dateBox(page, 12).click();
+        }
+        for (const x of [add.x + 4, add.x + add.width - 4]) {
+          await page.touchscreen.tap(x, add.y + add.height / 2);
+          await expect(page).toHaveURL("/reminders/add");
+          await page.goBack();
+          await showsMonth(page, "January 2027");
+          await dateBox(page, 12).click();
         }
       });
     }
