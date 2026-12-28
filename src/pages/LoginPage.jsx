@@ -1,34 +1,43 @@
+// ===========================================================================
+// src/pages/LoginPage.jsx
+// The home page: what somebody sees before signing in. The layout is in
+// src/index.css, and the calendar sheet in src/components/TodaySheet.jsx.
+// ===========================================================================
+
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { signInWithPopup, GoogleAuthProvider } from "firebase/auth";
+import { Mail, Star } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
 import { auth } from "../firebase/config";
+import CakeIcon from "../components/CakeIcon";
+import TodaySheet from "../components/TodaySheet";
 import { COLORS } from "../theme/colors";
 
 const FEATURES = [
   {
-    icon: "🎂",
-    en: "Birthday & anniversary reminders",
-    ta: "பிறந்தநாள் & ஆண்டுவிழா நினைவூட்டல்",
-    desc: "Save any date of birth or anniversary — see the age or years each time",
+    Icon: CakeIcon,
+    en: "Birthdays and anniversaries",
+    ta: "பிறந்தநாள், திருமண நாள்",
+    more: "See the age or years each time",
   },
   {
-    icon: "⭐",
-    en: "Tamil star (Nakshatram) birthdays",
-    ta: "நட்சத்திர பிறந்தநாள் நினைவூட்டல்",
-    desc: "Enter the Tamil month & star — the English date is calculated for you",
+    Icon: Star,
+    en: "Tamil star birthdays",
+    ta: "நட்சத்திரப் பிறந்தநாள்",
+    more: "We find the English date for you",
   },
   {
-    icon: "🔁",
-    en: "Recurs every year, automatically",
-    ta: "ஒவ்வொரு ஆண்டும் தானாக",
-    desc: "Dates are recalculated automatically, year after year",
+    Icon: Mail,
+    en: "An email that morning",
+    ta: "அன்று காலையில் மின்னஞ்சல்",
+    more: "So you can wish them in time",
   },
 ];
 
 function GoogleG() {
   return (
-    <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
+    <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true">
       <path
         fill="#EA4335"
         d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"
@@ -49,30 +58,39 @@ function GoogleG() {
   );
 }
 
+// What to say when signing in fails. Nothing if the user stopped it.
+function signInMessage(e) {
+  switch (e.code) {
+    case "auth/popup-closed-by-user":
+    case "auth/cancelled-popup-request":
+    case "auth/user-cancelled":
+      return "";
+    case "auth/popup-blocked":
+      return "Your browser blocked the Google window. Please allow pop-ups and try again.";
+    default:
+      console.error(e);
+      return "Sign-in failed. Please check your connection and try again.";
+  }
+}
+
 export default function LoginPage() {
   const { accountDeleted } = useAuth();
   const [error, setError] = useState("");
   const signIn = async () => {
+    setError("");
     try {
       await signInWithPopup(auth, new GoogleAuthProvider());
     } catch (e) {
-      setError("Sign-in failed: " + e.message);
+      setError(signInMessage(e));
     }
   };
 
   return (
-    <div
-      style={{
-        minHeight: "100vh",
-        background: COLORS.signInPage,
-        fontFamily: "Noto Sans Tamil, system-ui, sans-serif",
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "center",
-        padding: "32px 20px",
-      }}
+    <main
+      className="home"
+      style={{ background: COLORS.signInPage, color: COLORS.text }}
     >
-      <div style={{ width: "100%", maxWidth: "420px" }}>
+      <div className="home-column">
         {accountDeleted && (
           <p
             role="status"
@@ -84,182 +102,123 @@ export default function LoginPage() {
               marginBottom: "20px",
               fontSize: "14px",
               lineHeight: 1.5,
-              color: COLORS.text,
             }}
           >
             Your account and reminders are deleted. If you sign in again, you
             will start with an empty account.
           </p>
         )}
-        {/* App identity — uses the real app icon */}
-        <div style={{ textAlign: "center" }}>
-          <img
-            src="/icons/icon-192.png"
-            alt="Tamil Calendar"
-            width="50"
-            height="50"
-            style={{
-              borderRadius: "16px",
-              boxShadow: `0 4px 8px ${COLORS.shadow}`,
-              display: "block",
-              margin: "0 auto",
-            }}
-          />
-          <h1
-            style={{
-              fontSize: "26px",
-              fontWeight: 700,
-              color: COLORS.heading,
-              margin: "12px 0 0",
-            }}
-          >
-            நினைவூட்டல்கள்
-          </h1>
-          <div
-            style={{
-              fontSize: "17px",
-              fontWeight: 600,
-              color: COLORS.tagline,
-              marginTop: "2px",
-            }}
-          >
-            Date of Birth, Tamil Star Birthday &amp; Anniversary Reminders
-          </div>
-          <p
-            style={{
-              fontSize: "13.5px",
-              color: COLORS.textMuted,
-              marginTop: "10px",
-              lineHeight: 1.5,
-            }}
-          >
-            பிறந்தநாள், நட்சத்திர பிறந்தநாள் & ஆண்டு விழா நினைவூட்டல்கள் — ஒவ்வொரு ஆண்டும்.
-            <br />
-            Never miss a date of birth, a star birthday or an anniversary, year
-            after year.
-          </p>
-        </div>
-
-        {/* Features */}
-        <div
-          style={{
-            marginTop: "24px",
-            display: "flex",
-            flexDirection: "column",
-            gap: "10px",
-          }}
-        >
-          {FEATURES.map((f) => (
-            <div
-              key={f.en}
+        <div className="home-parts">
+          <div className="home-name">
+            <img
+              src="/icons/icon-192.png"
+              alt=""
+              width="44"
+              height="44"
               style={{
-                display: "flex",
-                gap: "12px",
-                alignItems: "flex-start",
-                background: COLORS.card,
-                border: `1px solid ${COLORS.borderSoft}`,
-                borderRadius: "12px",
-                padding: "12px 14px",
+                borderRadius: "10px",
+                boxShadow: `0 1px 3px ${COLORS.shadow}`,
+              }}
+            />
+            <div>
+              <p
+                lang="ta"
+                className="home-name-tamil"
+                style={{ color: COLORS.heading }}
+              >
+                நினைவூட்டல்கள்
+              </p>
+              <p
+                className="home-name-english"
+                style={{ color: COLORS.textMuted }}
+              >
+                Ninaivootal
+              </p>
+            </div>
+          </div>
+
+          <TodaySheet />
+
+          <div className="home-words">
+            <h1 className="home-title">Never miss a birthday</h1>
+            <p
+              lang="ta"
+              className="home-title-tamil"
+              style={{ color: COLORS.heading }}
+            >
+              இனி எந்தப் பிறந்தநாளும் மறக்காது
+            </p>
+            <p className="home-purpose" style={{ color: COLORS.textMuted }}>
+              Birthday, Tamil star birthday and anniversary reminders, every
+              year.
+            </p>
+            <button
+              type="button"
+              className="home-button"
+              onClick={signIn}
+              style={{
+                background: COLORS.googleFill,
+                border: `1px solid ${COLORS.googleBorder}`,
+                color: COLORS.googleText,
+                boxShadow: `0 1px 3px ${COLORS.shadow}`,
               }}
             >
-              <div style={{ fontSize: "22px", lineHeight: 1 }}>{f.icon}</div>
-              <div>
-                <div
-                  style={{
-                    fontSize: "14px",
-                    fontWeight: 600,
-                    color: COLORS.text,
-                  }}
-                >
-                  {f.en}
-                </div>
-                <div
-                  style={{
-                    fontSize: "13px",
-                    color: COLORS.primaryText,
-                    marginTop: "1px",
-                  }}
-                >
-                  {f.ta}
-                </div>
-                <div
-                  style={{
-                    fontSize: "11.5px",
-                    color: COLORS.textMuted,
-                    marginTop: "3px",
-                    lineHeight: 1.4,
-                  }}
-                >
-                  {f.desc}
-                </div>
-              </div>
+              <GoogleG />
+              Sign in with Google
+            </button>
+            <p
+              lang="ta"
+              className="home-button-tamil"
+              style={{ color: COLORS.textMuted }}
+            >
+              Google கணக்கு மூலம் உள்நுழையவும்
+            </p>
+            {/* Always here, so that a screen reader reads out a new message. */}
+            <div role="alert">
+              {error && (
+                <p className="home-error" style={{ color: COLORS.signInError }}>
+                  {error}
+                </p>
+              )}
             </div>
-          ))}
-        </div>
+          </div>
 
-        {/* Sign in — official Google G */}
-        <button
-          onClick={signIn}
-          style={{
-            marginTop: "24px",
-            width: "100%",
-            padding: "13px",
-            fontSize: "15px",
-            borderRadius: "12px",
-            border: `1px solid ${COLORS.googleBorder}`,
-            cursor: "pointer",
-            background: COLORS.googleFill,
-            fontWeight: 500,
-            color: COLORS.googleText,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            gap: "10px",
-            boxShadow: `0 1px 3px ${COLORS.shadowSoft}`,
-          }}
-        >
-          <GoogleG />
-          Sign in with Google
-        </button>
-        <p
-          style={{
-            fontSize: "11.5px",
-            color: COLORS.textMuted,
-            textAlign: "center",
-            marginTop: "10px",
-          }}
-        >
-          உள்நுழைய Google கணக்கைப் பயன்படுத்தவும் · Uses your Google account
-        </p>
-
-        {error && (
-          <p
-            style={{
-              color: COLORS.signInError,
-              fontSize: "13px",
-              textAlign: "center",
-              marginTop: "10px",
-            }}
+          <ul
+            className="home-features"
+            style={{ borderColor: COLORS.border }}
           >
-            {error}
-          </p>
-        )}
+            {FEATURES.map(({ Icon, en, ta, more }) => (
+              <li key={en} className="home-feature">
+                <span
+                  className="home-feature-icon"
+                  style={{ background: COLORS.tint, color: COLORS.tintText }}
+                >
+                  <Icon size={24} strokeWidth={1.75} />
+                </span>
+                <div>
+                  <h2 className="home-feature-title">{en}</h2>
+                  <p
+                    lang="ta"
+                    className="home-feature-line"
+                    style={{ color: COLORS.textMuted }}
+                  >
+                    {ta}
+                  </p>
+                  <p className="home-feature-line">{more}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
 
-        <p style={{ textAlign: "center", marginTop: "8px" }}>
           <Link
             to="/privacy"
-            style={{
-              display: "inline-block",
-              fontSize: "13px",
-              color: COLORS.link,
-              textDecoration: "underline",
-              padding: "13px 10px",
-            }}
+            className="home-privacy"
+            style={{ color: COLORS.primaryText }}
           >
             Your privacy · <span lang="ta">உங்கள் தனியுரிமை</span>
           </Link>
-        </p>
+        </div>
       </div>
-    </div>
+    </main>
   );
 }

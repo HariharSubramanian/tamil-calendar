@@ -13,10 +13,10 @@ import {
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 import { MONTH_TAMIL_TO_SCRIPT } from "../data/tamilMonths";
-import { NAK_TAMIL_TO_SCRIPT } from "../data/nakshatras";
 import { fullDate } from "../utils/fullDate";
-import { starOfDay, tamilDateOf } from "../utils/starDate";
+import { tamilDateOf } from "../utils/starDate";
 import { getTamilMonthNames } from "../utils/tamilDate";
+import { describeTamilDay } from "../utils/tamilDay";
 import { listReminders } from "../firebase/reminders";
 import { refreshOccurrences } from "../firebase/refreshOccurrences";
 import { useIsLaptop } from "../hooks/useIsLaptop";
@@ -45,12 +45,6 @@ const COMING_UP = 3; // on a laptop; phones show only the first
 function describeDay(date, count) {
   if (!count) return fullDate(date);
   return `${fullDate(date)}, ${count} ${count === 1 ? "reminder" : "reminders"}`;
-}
-
-// "மார்கழி 12 · ஆயில்யம்": the Tamil month and day, and the star at sunrise.
-function describeTamilDay(iso) {
-  const { month, day } = tamilDateOf(iso);
-  return `${MONTH_TAMIL_TO_SCRIPT[month]} ${day} · ${NAK_TAMIL_TO_SCRIPT[starOfDay(iso)]}`;
 }
 
 export default function CalendarPage() {
@@ -515,12 +509,14 @@ const comingUpBox = {
 
 // "Amma — in 4 days"
 function ComingUpText({ r, days }) {
+  const when =
+    days === 0 ? "today!" : days === 1 ? "tomorrow" : `in ${days} days`;
   return (
     <span style={{ display: "block" }}>
       <span style={{ color: REMINDER.text, fontWeight: 600 }}>{r.label}</span>
       <span style={{ color: COLORS.textMuted, fontSize: "14px" }}>
         {" — "}
-        {days === 0 ? "today!" : `in ${days} day${days === 1 ? "" : "s"}`}
+        {when}
       </span>
     </span>
   );

@@ -11,6 +11,7 @@ async function expectPrivacyPage(page) {
   const tamil = page.locator('[lang="ta"]');
   await expect(tamil.getByRole("heading")).toHaveText("உங்கள் தனியுரிமை");
   await expect(tamil.locator("p")).toHaveCount(4);
+  await expect(tamil.getByText(/பிறந்தநாளா, திருமண நாளா/)).toBeVisible();
   await expectToFit(page);
 }
 

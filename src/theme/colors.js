@@ -10,12 +10,15 @@ export const COLORS = {
   card: "var(--card)", // cards, form boxes, the menu, plain buttons
   panel: "var(--panel)", // under the heading of the chosen day
   signInPage: "var(--sign-in-page)", // fades from light blue in light mode
+  todaySheet: "var(--today-sheet)", // the calendar sheet on the home page
+  todaySheetEdge: "var(--today-sheet-edge)",
+  todayCard: "var(--today-card)", // the example birthday on its lower edge
+  todayCardEdge: "var(--today-card-edge)",
 
   // Text
   text: "var(--text)",
   textMuted: "var(--text-muted)",
   formLabel: "var(--form-label)",
-  tagline: "var(--tagline)", // on the sign-in page
   heading: "var(--heading)", // navy
 
   // Lines

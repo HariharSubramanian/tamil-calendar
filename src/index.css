@@ -18,7 +18,6 @@
   --text: #222222;
   --text-muted: #5f6368; /* the lightest text allowed: 4.5:1 on white and light blue */
   --form-label: #444444;
-  --tagline: #333333;
   --heading: #1a3a5c; /* the logo's deep navy ("த") */
 
   --border: #e5e7eb;
@@ -46,8 +45,8 @@
   --sign-in-error: #cc0000;
 
   --google-fill: #ffffff;
-  --google-border: #dadce0;
-  --google-text: #3c4043;
+  --google-border: #747775;
+  --google-text: #1f1f1f;
 
   --shadow: rgba(0, 0, 0, 0.12);
   --shadow-soft: rgba(0, 0, 0, 0.06);
@@ -65,6 +64,12 @@
   /* The sheet of dates that moves when the month changes. */
   --sheet-edge: #e5e7eb;
   --sheet-shadow: rgba(0, 0, 0, 0.2);
+
+  /* The calendar sheet and the example birthday on the home page. */
+  --today-sheet: #ffffff;
+  --today-sheet-edge: #d9e2ec;
+  --today-card: #ffffff;
+  --today-card-edge: #d9e2ec;
 }
 
 /* Set by the script in index.html. */
@@ -77,7 +82,6 @@
   --text: #e8edf2;
   --text-muted: #a9b4c0;
   --form-label: #c9d2db;
-  --tagline: #e8edf2;
   --heading: #a5d0f5;
 
   --border: #2e3b49;
@@ -99,7 +103,7 @@
   --sign-in-error: #ff9a8f;
 
   --google-fill: #131314;
-  --google-border: #8e918f;
+  --google-border: #b4b8bd;
   --google-text: #e3e3e3;
 
   --reminder-dot: #5bb4e8;
@@ -113,6 +117,11 @@
 
   --sheet-edge: #7d8a98;
   --sheet-shadow: rgba(0, 0, 0, 0.8);
+
+  --today-sheet: #243447;
+  --today-sheet-edge: #46596d;
+  --today-card: #2d4056;
+  --today-card-edge: #5b6f86;
 }
 
 /* Light mode keeps the browser's own focus ring. */
@@ -354,6 +363,315 @@ body {
   display: none;
 }
 
+/* The home page, before signing in */
+.home {
+  display: flex;
+  min-height: calc(
+    100vh - env(safe-area-inset-top) - env(safe-area-inset-bottom)
+  );
+  padding: 16px 24px 4px;
+}
+.home-column {
+  width: 100%;
+  max-width: 430px;
+  margin: 0 auto;
+}
+.home-parts {
+  display: flex;
+  flex-direction: column;
+}
+.home-name {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.home-name img {
+  flex: none;
+}
+.home-name-tamil {
+  font-size: clamp(16px, 6.5vw, 20px);
+  font-weight: 600;
+  line-height: 26px;
+}
+.home-name-english {
+  font-size: 14px;
+  line-height: 18px;
+}
+
+/* The sheet is tilted, so its corners need some room at the sides. */
+.today {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: 16px;
+}
+.today-sheets {
+  position: relative;
+  padding: 0 10px;
+}
+.today-sheet,
+.today-sheet-behind {
+  border-radius: 16px;
+}
+.today-sheet {
+  position: relative;
+  width: 176px;
+  padding-bottom: 27px; /* the card covers 20px, and the tilt a little more */
+  text-align: center;
+  transform: rotate(-2deg);
+}
+.today-sheet-behind {
+  position: absolute;
+  inset: 3px 10px 0;
+  transform: rotate(2.5deg);
+}
+.today-ring {
+  position: absolute;
+  top: -6px;
+  left: 25%;
+  width: 8px;
+  height: 14px;
+  margin-left: -4px;
+  border-radius: 4px;
+}
+.today-ring + .today-ring {
+  left: 75%;
+}
+.today-month {
+  padding: 14px 8px 8px;
+  border-radius: 15px 15px 0 0;
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 18px;
+}
+.today-weekday {
+  margin-top: 6px;
+  font-size: 14.5px;
+  line-height: 20px;
+}
+.today-number {
+  font-size: 58px;
+  font-weight: 600;
+  line-height: 62px;
+}
+.today-tamil {
+  margin-top: 4px;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 28px;
+}
+.today-star {
+  padding: 0 8px;
+  font-size: 15px;
+  line-height: 22px;
+  text-wrap: balance;
+}
+.today-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 100%;
+  margin-top: -20px;
+  padding: 7px 14px 7px 10px;
+  border-radius: 12px;
+}
+.today-card-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+}
+.today-card-title {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 23px;
+}
+.today-card-note {
+  font-size: 13.5px;
+  line-height: 18px;
+}
+
+.home-words {
+  margin-top: 16px;
+  text-align: center;
+}
+.home-title {
+  font-size: 29px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.home-title-tamil {
+  font-size: 16.5px;
+  font-weight: 600;
+  line-height: 1.6;
+  text-wrap: balance;
+}
+.home-purpose {
+  max-width: 18em;
+  margin: 6px auto 0;
+  font-size: 16px;
+  line-height: 1.45;
+}
+.home-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  margin-top: 14px;
+  border-radius: 12px;
+  font-size: 17px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.home-button-tamil {
+  margin-top: 6px;
+  font-size: 14.5px;
+  line-height: 22px;
+}
+.home-error {
+  margin-top: 6px;
+  font-size: 14.5px;
+  line-height: 1.5;
+}
+
+.home-features {
+  display: grid;
+  gap: 9px;
+  margin-top: 18px;
+}
+.home-feature {
+  display: flex;
+  gap: 14px;
+}
+.home-feature-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+}
+.home-feature-title {
+  font-size: 16.5px;
+  font-weight: 600;
+  line-height: 23px;
+}
+.home-feature-line {
+  font-size: 15px;
+  line-height: 22px;
+}
+.home-privacy {
+  align-self: center;
+  margin-top: 2px;
+  padding: 11px 0;
+  font-size: 14.5px;
+  line-height: 22px;
+  text-align: center;
+  text-decoration: underline;
+}
+
+/* The Tamil headline stays on one line from 360px. */
+@media (width < 390px) {
+  .home-title-tamil {
+    font-size: 15px;
+  }
+}
+@media (width <= 380px) {
+  .home-feature-line {
+    font-size: 14.5px;
+  }
+}
+@media (width <= 340px) {
+  .home {
+    padding-right: 18px;
+    padding-left: 18px;
+  }
+}
+/* Short phones: the button must show without scrolling. */
+@media (width < 900px) and (height <= 700px) {
+  .home {
+    padding-top: 12px;
+  }
+  .today {
+    margin-top: 14px;
+  }
+  .today-sheet {
+    width: 150px;
+    padding-bottom: 26px;
+  }
+  .today-month {
+    padding: 12px 4px 5px;
+    font-size: 14px;
+  }
+  .today-weekday {
+    margin-top: 4px;
+    font-size: 14px;
+    line-height: 18px;
+  }
+  .today-number {
+    font-size: 36px;
+    line-height: 38px;
+  }
+  .today-tamil {
+    margin-top: 0;
+    line-height: 26px;
+  }
+  .today-star {
+    font-size: 14px;
+    line-height: 20px;
+  }
+  .home-words {
+    margin-top: 10px;
+  }
+  .home-title {
+    font-size: 24px;
+  }
+  .home-purpose {
+    margin-top: 4px;
+    font-size: 14.5px;
+  }
+  .home-button {
+    min-height: 50px;
+    margin-top: 10px;
+  }
+}
+/* Upright tablets */
+@media (600px <= width < 900px) and (height >= 800px) {
+  .home-column {
+    max-width: 560px;
+    margin: auto;
+  }
+  .today-sheet {
+    width: 220px;
+  }
+  .today-month {
+    font-size: 16px;
+    line-height: 20px;
+  }
+  .today-number {
+    font-size: 74px;
+    line-height: 78px;
+  }
+  .today-tamil {
+    font-size: 21px;
+    line-height: 32px;
+  }
+  .home-title {
+    font-size: 36px;
+  }
+  .home-title-tamil {
+    font-size: 19px;
+  }
+  .home-purpose {
+    font-size: 18px;
+  }
+}
+
 /* The only question about which layout to show. A browser too old to understand it
    gets the whole phone layout; src/hooks/useIsLaptop.js asks the same, word for word. */
 @media (width >= 900px) {
@@ -555,5 +873,146 @@ body {
   }
   .card-button-word {
     display: inline;
+  }
+
+  /* The home page */
+  .home {
+    padding: 16px 24px 6px;
+  }
+  .home-column {
+    max-width: 1060px;
+  }
+  .home-parts {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "name name"
+      "words today"
+      "features features"
+      "privacy privacy";
+    align-items: center;
+    column-gap: 40px;
+  }
+  .home-name {
+    grid-area: name;
+  }
+  .home-name img {
+    width: 52px;
+    height: 52px;
+  }
+  .home-name-tamil {
+    font-size: 22px;
+    line-height: 28px;
+  }
+  .today {
+    grid-area: today;
+    margin: clamp(36px, 10vh - 31px, 80px) 24px 0 0;
+  }
+  .today-sheet {
+    width: 270px;
+    padding-bottom: 36px; /* the card covers 26px */
+  }
+  .today-month {
+    padding: 20px 8px 14px;
+    font-size: 18px;
+    line-height: 24px;
+  }
+  .today-weekday {
+    margin-top: 10px;
+    font-size: 17px;
+    line-height: 24px;
+  }
+  .today-number {
+    font-size: 96px;
+    line-height: 100px;
+  }
+  .today-tamil {
+    margin-top: 8px;
+    font-size: 26px;
+    line-height: 38px;
+  }
+  .today-star {
+    font-size: 18px;
+    line-height: 27px;
+  }
+  .today-card {
+    margin-top: -26px;
+    gap: 12px;
+    padding: 14px 24px 14px 18px;
+  }
+  .today-card-icon {
+    width: 42px;
+    height: 42px;
+  }
+  .today-card-title {
+    font-size: 17px;
+    line-height: 26px;
+  }
+  .today-card-note {
+    font-size: 15px;
+    line-height: 20px;
+  }
+  .home-words {
+    grid-area: words;
+    margin-top: 0;
+    text-align: left;
+  }
+  .home-title {
+    font-size: 46px;
+  }
+  .home-title-tamil {
+    font-size: 23px;
+  }
+  .home-purpose {
+    margin: 10px 0 0;
+    font-size: 19px;
+  }
+  .home-button {
+    width: 360px;
+    margin-top: 24px;
+  }
+  .home-features {
+    grid-area: features;
+    grid-template-columns: repeat(3, auto);
+    justify-content: space-between;
+    gap: 16px;
+    margin-top: clamp(40px, 10vh - 27px, 80px);
+    padding-top: 26px;
+    border-top: 1px solid;
+  }
+  .home-feature-title {
+    font-size: 18px;
+    line-height: 25px;
+  }
+  .home-feature-line {
+    font-size: 16px;
+    line-height: 24px;
+  }
+  .home-privacy {
+    grid-area: privacy;
+    justify-self: start;
+    margin-top: 10px;
+  }
+}
+/* Small laptops: the same, with smaller words. */
+@media (900px <= width < 1100px) {
+  .home-title {
+    font-size: 42px;
+  }
+  .home-title-tamil {
+    font-size: 19px;
+  }
+  .home-button {
+    width: 330px;
+  }
+  .home-feature {
+    gap: 12px;
+  }
+  .home-feature-title {
+    font-size: 15px;
+  }
+  .home-feature-line {
+    font-size: 14px;
+    line-height: 22px;
   }
 }

@@ -2,6 +2,19 @@
 
 All notable changes to this project are documented here.
 
+## [1.5.7] — 2026-12-28
+
+### Added
+
+- A new home page, before signing in. It shows today on a calendar sheet, with its Tamil date and star, an example birthday, and what the app does, in English and Tamil. The "Sign in with Google" button shows without scrolling, also on small phones
+
+### Changed
+
+- When signing in fails, the message is in plain words, and says what to do if the browser blocked the Google window. Closing the Google window shows no message, and an old message goes away when the button is pressed again
+- "Coming up" on the calendar says "tomorrow" instead of "in 1 day"
+- The reminders list says "Birthday" instead of "Date of Birth"
+- The Tamil privacy page uses "திருமண நாள்" for an anniversary, the same as the home page
+
 ## [1.5.6] — 2026-12-28
 
 ### Added

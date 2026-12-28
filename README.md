@@ -39,7 +39,8 @@ falls that day. Built for personal and family use.
   the whole account in Settings. See [functions/README.md](functions/README.md).
 - **Dark mode** — Automatic, Light or Dark in Settings, remembered on each device.
 - **Installable PWA** — manifest + icons; runs standalone on a phone home screen.
-- **Google sign-in**; the landing page is bilingual (Tamil + English).
+- **Home page** — before signing in: today on a calendar sheet, with its Tamil date and star, and
+  what the app does, in English and Tamil. **Google sign-in** is the only way in.
 - **Privacy** — a page in English and Tamil says what is saved and who can see it, and
   "Delete my account" in Settings deletes everything. See [Deleting an account](#deleting-an-account).
 
@@ -135,6 +136,9 @@ The screen tests also block the internet; the real Noto Sans Tamil font comes fr
 `src/firebase/confirmWithGoogle.js` are swapped for test versions, and only in the test build; `tests/integration/liveBuild.test.js` checks that
 the live build contains none of it.
 
+To test the "Sign in with Google" button, `tests/screens/fakeGoogle.js` stands in for Google's
+script and window. The page and Firebase's own code are the real ones, so the errors are too.
+
 A failed screen test leaves a screenshot in `test-results/`. On GitHub it is saved with the
 check as `failed-screen-tests`.
 
@@ -150,7 +154,7 @@ All app routes are defined in `src/main.jsx`. Everything except `/` and `/privac
 
 | Path              | Page            | Notes                                                                                |
 | ----------------- | --------------- | ------------------------------------------------------------------------------------ |
-| `/`               | `LoginPage`     | Bilingual landing + Google sign-in. Redirects to `/calendar` when already signed in. |
+| `/`               | `LoginPage`     | The home page, with Google sign-in. Redirects to `/calendar` when already signed in. |
 | `/calendar`       | `CalendarPage`  | Reminders-only month calendar.                                                       |
 | `/reminders/add`  | `AddReminder`   | Add a reminder. `?edit=<id>` reuses the same form to edit. Opened from a day of the calendar, it returns to that day. |
 | `/reminders/list` | `RemindersList` | All reminders, sorted by next occurrence.                                            |
@@ -178,6 +182,19 @@ width of the window: one column below 900px (up to 640px wide), and the laptop l
   you can tap at least 44px high. The screens are listed in `everyScreen.js`.
 - The width is asked in the same words in `src/index.css` and `useIsLaptop.js`, so that a
   very old browser, which doesn't understand them, gets the phone layout from both.
+
+### The home page
+
+`src/pages/LoginPage.jsx` is the page before signing in, and `src/components/TodaySheet.jsx`
+the calendar sheet on it. Its sizes are in `src/index.css`, under "The home page", with
+extra steps that no other page has: short phones (up to 700px high), upright tablets, and
+small laptops (900 to 1099px).
+
+- The whole "Sign in with Google" button must show without scrolling, also on 320x568, and
+  with the longest star names. `tests/screens/home.spec.js` checks this.
+- The sheet uses `useToday` and `src/utils/tamilDay.js`, the same as the calendar. If the
+  Tamil date can't be worked out, those lines are left out.
+- The sheet is tilted, so it has 10px of room at its sides.
 
 ### Light and dark
 
@@ -212,7 +229,7 @@ switch it on.
 
 `tamilDateOf` and `starOfDay` in `src/utils/starDate.js` give the Tamil date and star of a
 day, from the same month starts and sunrise star as the star birthdays, so they always
-agree. `src/utils/tamilDate.js` is an approximate table, used only for the two month names
+agree. `src/utils/tamilDay.js` turns them into Tamil words. `src/utils/tamilDate.js` is an approximate table, used only for the two month names
 above the calendar.
 
 > `src/App.jsx` / `src/App.css` and `src/assets/*.svg` are leftovers from the
