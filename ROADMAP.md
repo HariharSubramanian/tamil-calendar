@@ -26,6 +26,7 @@ Last updated: 28 December 2026
 | v1.5.4  | **Better look.** One menu on every page, a laptop layout with names on the calendar's dates, a deeper blue, clearer text, bigger buttons, and dates that work with the keyboard. A loading screen instead of a blank page at the start. |
 | v1.5.5  | **Better calendar.** The whole month fits on a laptop, with Tamil dates on every date. The chosen day shows its Tamil date and star, and reminders can be added and edited from it. Swiping changes the month. |
 | v1.5.6  | **Dark mode.** Automatic, Light or Dark in Settings, for each device, and a choice of effects when the calendar changes month. |
+| v1.5.7  | **New home page.** Before signing in: today on a calendar sheet with its Tamil date and star, what the app does in English and Tamil, and clearer messages when signing in fails. |
 
 v1.4.0 was released 5 September 2026 and verified end to end on 6 September: the scheduled run fired unattended, wrote to the `mail` collection, and the email arrived.
 
@@ -33,12 +34,11 @@ v1.4.0 was released 5 September 2026 and verified end to end on 6 September: the
 
 ## What comes next
 
-1. **v1.5.6** — dark mode (this version)
-2. **v1.5.7** — a new home page in place of the sign-in page
-3. **v1.6.0** — saved wish
-4. **v1.6.1** — wish emails, with 10 future dates, and a replacement for the Trigger Email extension before 31 March 2027
-5. **v1.6.2** — tidy-up
-6. **v2.0** — Android and iPhone app
+1. **v1.5.7** — a new home page in place of the sign-in page (this version)
+2. **v1.6.0** — saved wish
+3. **v1.6.1** — wish emails, with 10 future dates, and a replacement for the Trigger Email extension before 31 March 2027
+4. **v1.6.2** — tidy-up
+5. **v2.0** — Android and iPhone app
 
 ---
 
@@ -129,7 +129,7 @@ Light and dark colours, chosen for each device, and an effect when the calendar 
 
 ## v1.5.7 — new home page
 
-Replaces the sign-in page, which only got dark colours in v1.5.6. Details still to be decided.
+Replaces the sign-in page. How it works is in the README, under "The home page".
 
 ---
 

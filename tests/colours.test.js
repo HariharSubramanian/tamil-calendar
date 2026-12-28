@@ -61,6 +61,15 @@ test("the calendar and the styles ask the same question about the width", async 
   const hook = await read("src/hooks/useIsLaptop.js");
   const [, question] = hook.match(/matchMedia\("(.+?)"\)/);
   const asked = [...css.matchAll(/@media ([^{]+) \{/g)].map((m) => m[1]);
-  // The other one only hides the picture in the Today button, on very narrow screens.
-  assert.deepEqual(asked, ["(width < 310px)", question]);
+  assert.deepEqual(asked, [
+    "(width < 310px)", // hides the picture in the Today button
+    // Sizes on the home page only:
+    "(width < 390px)",
+    "(width <= 380px)",
+    "(width <= 340px)",
+    "(width < 900px) and (height <= 700px)", // short phones
+    "(600px <= width < 900px) and (height >= 800px)", // upright tablets
+    question,
+    "(900px <= width < 1100px)", // small laptops, the home page only
+  ]);
 });

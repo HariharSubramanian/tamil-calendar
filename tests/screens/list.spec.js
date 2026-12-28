@@ -41,6 +41,8 @@ test("reminders are in date order, with the right words for each type", async ({
   await expect(card(page, "Today")).toContainText("Today");
   await expect(card(page, "Amma")).toContainText("Tomorrow");
   await expect(card(page, "Amma")).toContainText("12 January · turning 62");
+  await expect(card(page, "Amma").getByText(/^Birthday/)).toBeVisible();
+  await expect(page.getByText("Date of Birth")).toHaveCount(0);
   await expect(card(page, "Thatha")).toContainText("in 18 days");
   await expect(card(page, "Thatha")).toContainText("தை · சுவாதி");
   await expect(card(page, "Thatha")).toContainText("29 January");

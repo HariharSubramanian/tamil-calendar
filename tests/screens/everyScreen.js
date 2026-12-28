@@ -67,7 +67,7 @@ export const SCREENS = [
         .context()
         .route("https://apis.google.com/**", (route) => route.abort());
       await button(page, "Sign in with Google").click();
-      await text(page, /^Sign-in failed:/);
+      await text(page, "Sign-in failed. Please check your connection and try again.");
     },
   },
   {

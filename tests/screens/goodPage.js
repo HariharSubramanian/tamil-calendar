@@ -79,6 +79,11 @@ function findProblems() {
       if (e.placeholder && hint < 4.5) problems.push(`hint contrast ${hint.toFixed(2)}: ${name(e)}`);
       if (!e.labels.length) problems.push(`no label: ${name(e)}`);
     }
+    // Google asks for a visible edge on its button.
+    if (e.matches(".home-button")) {
+      const edge = contrast(style.borderTopColor, behind(e.parentElement));
+      if (edge < 3) problems.push(`border contrast ${edge.toFixed(2)}: ${name(e)}`);
+    }
     // "Pick one" buttons and switches: the edge, and the switch and its knob.
     if (e.matches("[role=group] [aria-pressed], [role=switch]") && !e.disabled) {
       const edge = contrast(style.borderTopColor, behind(e.parentElement));

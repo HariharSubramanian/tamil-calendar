@@ -9,12 +9,24 @@ import {
   signIn,
   test,
 } from "./helpers.js";
+import {
+  answerGoogle,
+  block,
+  closeGoogle,
+  expectEnded,
+  openGoogle,
+  replaceGoogle,
+} from "./fakeGoogle.js";
+
+const BLOCKED = "Your browser blocked the Google window. Please allow pop-ups and try again.";
+const FAILED = "Sign-in failed. Please check your connection and try again.";
 
 test("the sign-in page explains the app in both languages", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "நினைவூட்டல்கள்" })).toBeVisible();
-  await expect(page.getByText("Tamil star (Nakshatram) birthdays")).toBeVisible();
-  await expect(page.getByText("நட்சத்திர பிறந்தநாள் நினைவூட்டல்", { exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Never miss a birthday" })).toBeVisible();
+  await expect(page.getByText("நினைவூட்டல்கள்", { exact: true })).toBeVisible();
+  await expect(page.getByText("Tamil star birthdays", { exact: true })).toBeVisible();
+  await expect(page.getByText("நட்சத்திரப் பிறந்தநாள்", { exact: true })).toBeVisible();
   await expect(button(page, "Sign in with Google")).toBeEnabled();
   await expectToFit(page);
 });
@@ -38,7 +50,67 @@ test("a failed sign-in shows a message", async ({ page }) => {
   await page.evaluate(() => (window.open = () => null)); // the window is blocked
   await page.context().route("https://apis.google.com/**", (route) => route.abort());
   await button(page, "Sign in with Google").click();
-  await expect(page.getByText(/^Sign-in failed:/)).toBeVisible();
+  await expect(page.getByRole("alert")).toHaveText(FAILED);
+});
+
+test("the button signs in, and opens the calendar", async ({ page }, testInfo) => {
+  await replaceGoogle(page);
+  await page.goto("/");
+  await openGoogle(page);
+  const id = `button-${testInfo.project.name}-${Date.now()}`;
+  const email = `${id}@example.com`;
+  await answerGoogle(page, { sub: id, email, name: "Meena", email_verified: true });
+  await expect(page).toHaveURL("/calendar");
+  await expectSignedInAs(page, { email });
+});
+
+// Shows an error, then presses the button again: the old error goes away at once, while
+// the new Google window is still open.
+async function openGoogleAfterAnError(page) {
+  await replaceGoogle(page);
+  await page.goto("/");
+  await block(page, true);
+  await button(page, "Sign in with Google").click();
+  await expect(page.getByRole("alert")).toHaveText(BLOCKED);
+  await block(page, false);
+  const number = await openGoogle(page);
+  await expect(page.getByRole("alert")).toBeEmpty();
+  return number;
+}
+
+test("a blocked window is explained, and the message goes when trying again", async ({ page }) => {
+  await openGoogleAfterAnError(page);
+});
+
+test("closing the Google window shows nothing", async ({ page }) => {
+  const number = await openGoogleAfterAnError(page);
+  await closeGoogle(page);
+  await expectEnded(page, number); // Firebase waits 8 seconds
+  await expect(page.getByRole("alert")).toBeEmpty();
+});
+
+test("saying no in the Google window shows nothing", async ({ page }) => {
+  const number = await openGoogleAfterAnError(page);
+  await answerGoogle(page, { error: "auth/user-cancelled" });
+  await expectEnded(page, number);
+  await expect(page.getByRole("alert")).toBeEmpty();
+});
+
+test("pressing the button twice shows nothing", async ({ page }) => {
+  const first = await openGoogleAfterAnError(page);
+  await openGoogle(page);
+  await expectEnded(page, first); // auth/cancelled-popup-request
+  await expect(page.getByRole("alert")).toBeEmpty();
+});
+
+test("any other error has a plain message, and the real one is in the console", async ({ page }) => {
+  const logged = [];
+  page.on("console", (message) => message.type() === "error" && logged.push(message.text()));
+  await openGoogleAfterAnError(page);
+  expect(logged.join()).not.toContain("auth/");
+  await answerGoogle(page, { error: "auth/user-disabled" });
+  await expect(page.getByRole("alert")).toHaveText(FAILED);
+  await expect.poll(() => logged.join()).toContain("auth/user-disabled");
 });
 
 test("signing in opens the calendar and creates the profile", async ({ page, person }) => {

@@ -116,7 +116,7 @@ for (const [change, before, after, month, selected] of [
     await person.has(birthday("Amma", 12, 1), birthday("Appa", 1, 2), birthday("Mama", 1, 1));
     await page.clock.setFixedTime(`${before}:00+05:30`);
     await page.goto("/calendar");
-    await expect(page.getByText(/ — in 1 day$/)).toBeVisible();
+    await expect(page.getByText(/ — tomorrow$/)).toBeVisible();
     await comeBackAt(page, `${after}:00+05:30`);
     await expect(page.getByText(month, { exact: true })).toBeVisible();
     await expect(chosenDay(page).getByText(selected)).toBeVisible();

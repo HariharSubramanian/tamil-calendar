@@ -4,7 +4,7 @@
 // browsers differ: some leave out the comma.
 // ===========================================================================
 
-const DAYS_EN = [
+export const DAYS_EN = [
   "Sunday",
   "Monday",
   "Tuesday",

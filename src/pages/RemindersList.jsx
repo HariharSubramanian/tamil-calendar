@@ -88,7 +88,7 @@ export default function RemindersList() {
     if (r.type === "tamil") {
       return `${MONTH_TAMIL_TO_SCRIPT[r.tamilMonth] || r.tamilMonth} · ${NAK_TAMIL_TO_SCRIPT[r.tamilStar] || r.tamilStar}`;
     }
-    return r.occasion === "anniversary" ? "Anniversary" : "Date of Birth";
+    return r.occasion === "anniversary" ? "Anniversary" : "Birthday";
   }
   function ordinal(n) {
     const s = ["th", "st", "nd", "rd"];

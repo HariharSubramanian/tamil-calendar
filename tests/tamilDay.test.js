@@ -7,6 +7,7 @@ import process from "node:process";
 import { TAMIL_MONTHS } from "../src/data/tamilMonths.js";
 import { fullDate } from "../src/utils/fullDate.js";
 import { findStarDates, starOfDay, tamilDateOf } from "../src/utils/starDate.js";
+import { describeTamilDay, tamilDay } from "../src/utils/tamilDay.js";
 
 const deviceZone = process.env.TZ;
 afterEach(() => {
@@ -83,6 +84,16 @@ describe("Tamil date of a day", () => {
       }
     }
   });
+});
+
+test("the words for a day are the same on the calendar and the home page", () => {
+  assert.deepEqual(tamilDay("2026-12-28"), {
+    date: "மார்கழி 13",
+    star: "மகம்",
+    inEnglish: "Margazhi 13, Magham star",
+  });
+  assert.equal(describeTamilDay("2026-12-28"), "மார்கழி 13 · மகம்");
+  assert.equal(describeTamilDay("2026-12-27"), "மார்கழி 12 · ஆயில்யம்");
 });
 
 test("a full date is written one way", () => {
