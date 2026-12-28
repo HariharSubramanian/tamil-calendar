@@ -1,4 +1,5 @@
-// Every ordinary button. With `to` it is a real link that looks the same.
+// Every ordinary button. With `to` it is a real link that looks the same, and with
+// `href` a link that leaves the app.
 import { Link } from "react-router-dom";
 import { COLORS } from "../theme/colors";
 
@@ -25,8 +26,9 @@ const KINDS = {
   },
 };
 
-export default function Button({ kind = "plain", to, style, ...rest }) {
+export default function Button({ kind = "plain", to, href, style, ...rest }) {
   const look = { className: "button", style: { ...KINDS[kind], ...style } };
+  if (href) return <a href={href} {...look} {...rest} />;
   return to ? (
     <Link to={to} {...look} {...rest} />
   ) : (

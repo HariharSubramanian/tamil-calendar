@@ -1,5 +1,5 @@
 // Stops a test run that could reach real Firebase data. Every integration and
-// screen test loads this first.
+// screen test, and "npm run try", loads this first.
 import process from "node:process";
 
 const LOCAL = /^(127\.0\.0\.1|localhost|\[::1\]):\d+$/;
@@ -20,7 +20,7 @@ export function requireEmulators() {
   const problem = problemWith(process.env);
   if (problem) {
     throw new Error(
-      `${problem} Use npm run test:integration, test:screens or test:all.`,
+      `${problem} Use npm run test:integration, test:screens, test:all or try.`,
     );
   }
 }

@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState } from "react";
 import { onAuthStateChanged } from "firebase/auth";
 import { auth } from "../firebase/config";
 import { upsertUserProfile } from "../firebase/userProfile";
+import { forgetAllDrafts } from "../utils/wishDraft";
 import LoadingScreen from "../components/LoadingScreen";
 
 const AuthContext = createContext(null);
@@ -22,7 +23,7 @@ export function AuthProvider({ children }) {
         upsertUserProfile(u).catch((err) =>
           console.error("upsertUserProfile failed:", err),
         );
-      }
+      } else forgetAllDrafts();
     });
     return () => unsub();
   }, []);

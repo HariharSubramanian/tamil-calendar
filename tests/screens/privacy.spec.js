@@ -5,12 +5,23 @@ const link = (page, name) => page.getByRole("link", { name });
 async function expectPrivacyPage(page) {
   await expect(page).toHaveURL("/privacy");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Your privacy");
-  for (const part of ["What we save", "Emails", "Who can see it", "Deleting"]) {
+  const parts = ["What we save", "Emails", "Wishes", "Who can see it", "Deleting", "Contact"];
+  await expect(page.locator('p:not([lang="ta"] p) > strong')).toHaveText(parts);
+  for (const part of parts) {
     await expect(page.getByText(part, { exact: true })).toBeVisible();
   }
   const tamil = page.locator('[lang="ta"]');
   await expect(tamil.getByRole("heading")).toHaveText("உங்கள் தனியுரிமை");
-  await expect(tamil.locator("p")).toHaveCount(4);
+  await expect(tamil.locator("p")).toHaveCount(6);
+  await expect(tamil.locator("strong").nth(2)).toHaveText("வாழ்த்துகள்");
+  await expect(tamil.locator("strong").last()).toHaveText("தொடர்புக்கு");
+  await expect(page.getByText(/and your note to yourself\./)).toBeVisible();
+  await expect(tamil.getByText(/உங்களுக்காக நீங்கள் எழுதிய குறிப்பு/)).toBeVisible();
+  const address = "ninaivootal.tamilcalender@gmail.com"; // spelled like this on purpose
+  await expect(link(page, address)).toHaveCount(2);
+  for (const one of await link(page, address).all()) {
+    await expect(one).toHaveAttribute("href", `mailto:${address}`);
+  }
   await expect(tamil.getByText(/பிறந்தநாளா, திருமண நாளா/)).toBeVisible();
   await expectToFit(page);
 }

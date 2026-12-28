@@ -7,7 +7,7 @@
 // back to that day instead, and a new reminder starts with its day and month.
 // ===========================================================================
 
-import { useState, useEffect, useId, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 import { NAKSHATRAS, NAK_TAMIL_TO_SCRIPT } from "../data/nakshatras";
@@ -32,17 +32,38 @@ import {
 } from "../utils/reminderDates";
 import Button from "../components/Button";
 import ChoiceButton from "../components/ChoiceButton";
+import Choices from "../components/Choices";
 import Field from "../components/Field";
 import LoadError from "../components/LoadError";
 import Page from "../components/Page";
 import SwitchRow from "../components/SwitchRow";
+import WishFields from "../components/WishFields";
 import { COLORS } from "../theme/colors";
-import { formBox, formLabel } from "../theme/formStyles";
+import { formBox, formNote } from "../theme/formStyles";
+import { readPhone, showPhone } from "../utils/phoneNumber";
+import { forgetDraft } from "../utils/wishDraft";
+import { wholeLetters } from "../utils/wishLinks";
 
-// The message used when the user leaves Alert Message blank.
+// The message used when the user leaves "Note to myself" blank.
 function automaticMessage({ type, occasion, label }) {
   if (type === "tamil") return `${label}'s star birthday!`;
   return `${label}'s ${occasion === "anniversary" ? "anniversary" : "birthday"}!`;
+}
+
+// The wish to save, or what is wrong with it: { wish } or { problems }.
+function readWish({ by, phone: typedPhone, text: typedText }) {
+  const problems = {};
+  const phone = readPhone(typedPhone);
+  if (phone === undefined) {
+    problems.phone = "Please check this phone number.";
+  } else if (phone === null && by === "sms") {
+    problems.phone = "Please enter a phone number for SMS.";
+  }
+  const text = wholeLetters(typedText).trim();
+  if (!text) problems.text = "Please write your wish.";
+  return Object.keys(problems).length > 0
+    ? { problems }
+    : { wish: { by, phone, text } };
 }
 
 // What is wrong with the date, or "" if nothing is. `year` is optional.
@@ -55,21 +76,6 @@ function dateProblem({ day, month, year, occasion }) {
     return `${MONTHS_EN[month - 1]} has only ${daysInMonth(2000, month)} days.`;
   }
   return year == null ? "" : yearProblem({ day, month, year, occasion });
-}
-
-// A heading for a row of "pick one" buttons.
-function Choices({ text, children }) {
-  const id = useId();
-  return (
-    <div role="group" aria-labelledby={id}>
-      <div id={id} style={formLabel}>
-        {text}
-      </div>
-      <div style={{ display: "flex", gap: "8px", marginTop: "4px" }}>
-        {children}
-      </div>
-    </div>
-  );
 }
 
 // The key is new each time the form is opened, so "+ Add" in the laptop menu always
@@ -107,6 +113,13 @@ function ReminderForm({ editId, calendarDate }) {
   const [alertMessage, setAlertMessage] = useState("");
   const [emailMe, setEmailMe] = useState(true);
   const [allEmailOff, setAllEmailOff] = useState(false);
+  const [wishOn, setWishOn] = useState(false);
+  // As it was typed. Kept while the switch is off, until the form is saved.
+  const [wish, setWish] = useState({ by: "whatsapp", phone: "", text: "" });
+  const [wishProblems, setWishProblems] = useState({});
+  const [hadWish, setHadWish] = useState(false);
+  const phoneBox = useRef(null);
+  const wishBox = useRef(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(!!editId);
@@ -172,6 +185,12 @@ function ReminderForm({ editId, calendarDate }) {
           r.alertMessage === automaticMessage(r) ? "" : r.alertMessage || "",
         );
         setEmailMe(r.emailMe !== false); // missing means on
+        if (r.wish) {
+          const { by, phone, text } = r.wish;
+          setWishOn(true);
+          setWish({ by, phone: phone ? showPhone(phone) : "", text });
+          setHadWish(true);
+        }
         if (r.type === "dob") {
           setOccasion(r.occasion || "birthday");
           setDay(r.day != null ? String(r.day) : "");
@@ -194,6 +213,7 @@ function ReminderForm({ editId, calendarDate }) {
 
   async function handleSave() {
     setError("");
+    setWishProblems({});
     if (!label_.trim()) {
       setError("Please enter a label / name.");
       return;
@@ -233,6 +253,19 @@ function ReminderForm({ editId, calendarDate }) {
     payload.alertMessage = alertMessage.trim() || automaticMessage(payload);
     payload.emailMe = emailMe;
 
+    if (wishOn) {
+      const { wish: toSave, problems } = readWish(wish);
+      if (problems) {
+        setWishProblems(problems);
+        (problems.phone ? phoneBox : wishBox).current.focus();
+        return;
+      }
+      payload.wish = toSave;
+    } else {
+      payload.wish = null; // this deletes the number and the text
+      if (hadWish) payload.wishDoneFor = null;
+    }
+
     setSaving(true);
     try {
       // Compute the next few occurrence dates and store them alongside the
@@ -246,6 +279,7 @@ function ReminderForm({ editId, calendarDate }) {
         newRef.current ??= newReminderRef(user.uid);
         await addReminder(newRef.current, payload);
       }
+      if (editId && !wishOn) forgetDraft(editId);
       if (calendarDate) returnToCalendar(dateAfterSaving(payload));
       else navigate("/reminders/list");
     } catch (e) {
@@ -297,12 +331,6 @@ function ReminderForm({ editId, calendarDate }) {
     );
   }
 
-  const note = {
-    fontSize: "13px",
-    color: COLORS.textMuted,
-    marginTop: "6px",
-  };
-
   return (
     <Page>
       <Button onClick={() => close(editId ? "/reminders/list" : "/calendar")}>
@@ -314,7 +342,7 @@ function ReminderForm({ editId, calendarDate }) {
       </h2>
 
       {loading ? (
-        <p style={note}>Loading…</p>
+        <p style={formNote}>Loading…</p>
       ) : (
         <>
           <div
@@ -441,22 +469,29 @@ function ReminderForm({ editId, calendarDate }) {
                 {repeatBtn("second", "Second date")}
                 {repeatBtn("both", "Both dates")}
               </Choices>
-              <p style={note}>
+              <p style={formNote}>
                 Families follow different customs. If you’re not sure, ask your
                 elders.
               </p>
             </>
           )}
 
-          <Field text="Alert Message (optional)">
+          <Field text="Note to myself (optional)">
             {(id) => (
-              <input
-                id={id}
-                style={formBox}
-                value={alertMessage}
-                onChange={(e) => setAlertMessage(e.target.value)}
-                placeholder="e.g. Wish Amma!"
-              />
+              <>
+                <input
+                  id={id}
+                  aria-describedby={`${id}-note`}
+                  style={formBox}
+                  value={alertMessage}
+                  onChange={(e) => setAlertMessage(e.target.value)}
+                  placeholder="e.g. Order a cake"
+                />
+                <p id={`${id}-note`} style={formNote}>
+                  Shown on your calendar and in your reminder email. Nobody else
+                  sees it.
+                </p>
+              </>
             )}
           </Field>
 
@@ -468,10 +503,27 @@ function ReminderForm({ editId, calendarDate }) {
             />
           </div>
           {allEmailOff && (
-            <p style={note}>
+            <p style={formNote}>
               Email reminders are off in Settings, so no emails will be sent.
             </p>
           )}
+
+          <WishFields
+            on={wishOn}
+            onSwitch={setWishOn}
+            wish={wish}
+            onChange={(changes) => {
+              setWish({ ...wish, ...changes });
+              // "SMS" and "WhatsApp" ask for different numbers.
+              setWishProblems({
+                phone: "text" in changes ? wishProblems.phone : undefined,
+                text: "text" in changes ? undefined : wishProblems.text,
+              });
+            }}
+            problems={wishProblems}
+            phoneBox={phoneBox}
+            wishBox={wishBox}
+          />
 
           {error && (
             <p

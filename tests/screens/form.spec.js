@@ -61,7 +61,7 @@ test.describe("add", () => {
     await dayBox(page).fill("20");
     await monthBox(page).selectOption("June");
     await field(page, "Year of the event").fill("2010");
-    await field(page, "Alert Message").fill("Buy flowers");
+    await field(page, "Note to myself").fill("Buy flowers");
     await emailSwitch(page).click();
     await save(page);
     await expect(card(page, "Wedding")).toContainText("20 June · 17th anniversary");
@@ -148,7 +148,7 @@ test.describe("edit", () => {
     await expect(dayBox(page)).toHaveValue("15");
     await expect(monthBox(page)).toHaveValue("1");
     await expect(field(page, "Birth Year")).toHaveValue("1965");
-    await expect(field(page, "Alert Message")).toHaveValue("");
+    await expect(field(page, "Note to myself")).toHaveValue("");
     await expect(emailSwitch(page)).not.toBeChecked();
     await expect(button(page, "Tamil (Star) Birthday")).toBeDisabled();
 
@@ -183,7 +183,7 @@ test.describe("edit", () => {
     await expect(field(page, "Tamil Month")).toHaveValue("Margazhi");
     await expect(field(page, "Star / Nakshatram")).toHaveValue("Visakam");
     await expect(button(page, "First date")).toHaveAttribute("aria-pressed", "true");
-    await expect(field(page, "Alert Message")).toHaveValue("Call Paati");
+    await expect(field(page, "Note to myself")).toHaveValue("Call Paati");
     await expect(button(page, "Date / Anniversary")).toBeDisabled();
 
     await field(page, "Tamil Month").selectOption("Thai");
@@ -230,7 +230,7 @@ test.describe("edit", () => {
 test("the email switch works from the keyboard and is easy to tap", async ({ page, person }) => {
   expect(person.uid).toBeTruthy();
   await openForm(page);
-  await field(page, "Alert Message").focus();
+  await field(page, "Note to myself").focus();
   await page.keyboard.press("Tab");
   await expect(emailSwitch(page)).toBeFocused();
   await page.keyboard.press("Space");

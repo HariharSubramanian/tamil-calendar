@@ -110,6 +110,27 @@ export const star = (label, tamilMonth, tamilStar, more = {}) => ({
   ...more,
 });
 
+// A wish on a reminder. The numbers belong to nobody: 07700 900... is kept free for
+// films and tests in the United Kingdom.
+export const PHONE = "+447700900123";
+export const wish = (text = "Happy birthday!", more = {}) => ({
+  wish: { by: "whatsapp", phone: null, text, ...more },
+});
+export const wishBox = (page) => page.getByRole("region", { name: "Wishes to send" });
+export const wishRow = (page, label) =>
+  wishBox(page)
+    .getByRole("listitem")
+    .filter({ has: page.getByText(label, { exact: true }) });
+// Types a text that ends in half an emoji. Made in the page, because Playwright
+// would repair it on the way.
+export const fillBroken = (box, text) =>
+  box.evaluate((e, whole) => {
+    const { set } = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value");
+    set.call(e, `${whole}\uD83C`);
+    e.dispatchEvent(new Event("input", { bubbles: true }));
+  }, text);
+export const wishSwitch = (page) => emailSwitch(page, "Save a wish to send");
+
 // One date of the month on screen, found by its full name for a screen reader.
 export const dateBox = (page, number) =>
   page.getByRole("button", { name: new RegExp(`^[A-Z][a-z]+, ${number} [A-Z]`) });

@@ -129,6 +129,67 @@ describe("reminders in the database", () => {
   });
 });
 
+describe("a saved wish", () => {
+  const wish = { by: "sms", phone: "+919876543210", text: "இனிய நாள்!\n🎂 & #1" };
+  const stored = (id) => readDocument(`users/${uid}/reminders/${id}`);
+  before(async () => {
+    ({ uid } = await signInAsNewUser());
+  });
+
+  test("is saved, replaced whole, and deleted with its number", async () => {
+    const id = await add({ ...amma, wish });
+    assert.deepEqual((await stored(id)).wish, wish);
+    assert.deepEqual((await getReminder(uid, id)).wish, wish);
+    assert.deepEqual((await listReminders(uid))[0].wish, wish);
+
+    const other = { by: "whatsapp", phone: null, text: "Hi" };
+    await updateReminder(uid, id, { ...amma, wish: other });
+    assert.deepEqual((await stored(id)).wish, other);
+
+    await updateReminder(uid, id, { wishDoneFor: "2027-01-15" });
+    await updateReminder(uid, id, { ...amma, wish: null, wishDoneFor: null });
+    assert.deepEqual(without(await stored(id), "createdAt", "updatedAt"), {
+      ...amma,
+      wish: null,
+      wishDoneFor: null,
+    });
+  });
+
+  test("is marked as sent and taken back, and nothing else changes", async () => {
+    const full = { ...amma, wish, occurrences: buildOccurrences(amma) };
+    const id = await add(full);
+    for (const wishDoneFor of ["2027-01-15", null]) {
+      await updateReminder(uid, id, { wishDoneFor });
+      assert.deepEqual(without(await stored(id), "createdAt", "updatedAt"), {
+        ...full,
+        wishDoneFor,
+      });
+    }
+  });
+
+  test("marking fails when the reminder is gone", async () => {
+    const id = await add({ ...amma, wish });
+    await deleteReminder(uid, id);
+    await assert.rejects(updateReminder(uid, id, { wishDoneFor: "2027-01-15" }));
+    assert.equal(await stored(id), null);
+  });
+
+  test("a reminder from v1.5.7 gets no wish by itself, and a wish stays as it is", async () => {
+    const path = (id) => `users/${uid}/reminders/${id}`;
+    await writeDocument(path("old"), amma); // without dates, so they are corrected
+    await writeDocument(path("new"), { ...amma, wish, wishDoneFor: "2027-01-15" });
+    await refreshOccurrences(uid, await saved());
+    const occurrences = buildOccurrences(amma);
+    assert.deepEqual(without(await stored("old"), "updatedAt"), { ...amma, occurrences });
+    assert.deepEqual(without(await stored("new"), "updatedAt"), {
+      ...amma,
+      wish,
+      wishDoneFor: "2027-01-15",
+      occurrences,
+    });
+  });
+});
+
 describe("correcting the stored email dates", () => {
   before(async () => {
     ({ uid } = await signInAsNewUser());

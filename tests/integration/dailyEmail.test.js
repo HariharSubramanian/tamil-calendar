@@ -283,6 +283,24 @@ describe("the message", () => {
     assert.ok(!message.html.includes("<b>"));
   });
 
+  test("never has the wish or the phone number", async () => {
+    await addUser("meena");
+    for (const [label, by] of [["Amma", "sms"], ["Appa", "whatsapp"]]) {
+      await addReminder("meena", label, "2027-01-15", {
+        alertMessage: "Order a cake",
+        wish: { by, phone: "+919876543210", text: "Secret wish" },
+        wishDoneFor: null,
+      });
+    }
+    await runAt(JAN_15_6AM);
+    const all = await readCollection("mail");
+    assert.equal(all.length, 1);
+    assert.deepEqual(listed(all[0]).sort(), ["Amma", "Appa"]);
+    const everything = JSON.stringify(all);
+    assert.match(everything, /Order a cake/);
+    assert.doesNotMatch(everything, /Secret|wish|98765|43210|sms|whatsapp/i);
+  });
+
   test("a deleted account doesn't stop everybody else's email", async () => {
     await db.doc("users/a-deleted").set({ notifyByEmail: true });
     await addReminder("a-deleted", "Gone", "2027-01-15");

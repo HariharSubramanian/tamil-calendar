@@ -2,7 +2,8 @@
 // Reminders-only calendar. Phones show dots on the dates and the next reminder.
 // Laptops show names and Tamil dates on the dates, with the chosen day and the
 // next three reminders beside the month. Both are the same page: src/index.css
-// decides the look. Only "Coming up" has different contents (useIsLaptop).
+// decides the look. Only "Coming up" has different contents (useIsLaptop). Wishes that
+// wait to be sent are at the top, and "Coming up" leaves them out.
 import {
   useState,
   useEffect,
@@ -32,10 +33,12 @@ import {
   toIso,
   yearsAt,
 } from "../utils/reminderDates";
+import { wishesDue } from "../utils/wishDates";
 import Button from "../components/Button";
 import LoadingScreen from "../components/LoadingScreen";
 import Page from "../components/Page";
 import TodayButton from "../components/TodayButton";
+import WishBox from "../components/WishBox";
 import { COLORS, REMINDER, SELECTED } from "../theme/colors";
 
 const WD = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -109,6 +112,12 @@ export default function CalendarPage() {
 
   const selIso = sel ? toIso(new Date(y, m, sel)) : null;
 
+  // The wishes that wait to be sent. Sent ones are only on the Reminders page.
+  const wishes = useMemo(
+    () => wishesDue(reminders, today).filter(({ sent }) => !sent),
+    [reminders, today],
+  );
+
   // The next reminders, soonest first.
   const comingUp = useMemo(
     () =>
@@ -119,10 +128,14 @@ export default function CalendarPage() {
         .sort((a, b) => a.days - b.days),
     [reminders, today],
   );
-  // A laptop leaves out what the chosen day, just above, already shows.
+  // A laptop leaves out what the wishes and the chosen day, just above, already show.
+  // A phone has room for only one of the two: the wishes, or the next reminder.
+  const inWishes = ({ r }) => wishes.some((wish) => wish.r.id === r.id);
   const shownComingUp = isLaptop
-    ? comingUp.filter(({ next }) => next !== selIso).slice(0, COMING_UP)
-    : comingUp.slice(0, 1);
+    ? comingUp
+        .filter((item) => item.next !== selIso && !inWishes(item))
+        .slice(0, COMING_UP)
+    : comingUp.slice(0, wishes.length > 0 ? 0 : 1);
 
   const selRems = sel ? rmap[sel] || [] : [];
   const isThisMonth = m === today.getMonth() && y === today.getFullYear();
@@ -229,6 +242,7 @@ export default function CalendarPage() {
       </div>
 
       <div className="calendar">
+        <WishBox wishes={wishes} />
         {isLaptop
           ? reminders.length > 0 && (
               <section className="coming-up">

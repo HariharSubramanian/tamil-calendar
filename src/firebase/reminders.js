@@ -6,6 +6,9 @@
 //   tamil: { type:'tamil', label, tamilMonth, tamilStar, starRepeat, alertMessage }
 //          starRepeat: 'first' | 'second' | 'both' (missing = 'second')
 //   both:  { emailMe: true | false } (missing = true, so test `!== false`)
+//          wish: null | { by: 'whatsapp' | 'sms', phone: '+919876543210' | null, text }
+//                (missing = null). Always replace it whole.
+//          wishDoneFor: null | '2027-10-09', the date whose wish was marked as sent
 // We store the DEFINITION (not a fixed date) so it recurs every year forever.
 //
 // Every write is a transaction. Without a connection a transaction fails, so the
@@ -23,9 +26,14 @@ import {
   serverTimestamp,
   query,
   orderBy,
+  setLogLevel,
 } from "firebase/firestore";
 import { whileAccountStays } from "./accountLock";
 import { auth, db } from "./config";
+
+// When a save fails, Firestore's own warning would write the whole reminder in the
+// browser's console, with the phone number and the wish. Errors have no such data.
+setLogLevel("error");
 
 // A place for one new reminder. Nothing is saved until addReminder is called.
 export function newReminderRef(uid) {

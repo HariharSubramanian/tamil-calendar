@@ -2,7 +2,7 @@
 
 நினைவூட்டல்கள் — a Tamil calendar and reminders PWA.
 
-Last updated: 28 December 2026
+Last updated: 29 December 2026
 
 ---
 
@@ -27,6 +27,7 @@ Last updated: 28 December 2026
 | v1.5.5  | **Better calendar.** The whole month fits on a laptop, with Tamil dates on every date. The chosen day shows its Tamil date and star, and reminders can be added and edited from it. Swiping changes the month. |
 | v1.5.6  | **Dark mode.** Automatic, Light or Dark in Settings, for each device, and a choice of effects when the calendar changes month. |
 | v1.5.7  | **New home page.** Before signing in: today on a calendar sheet with its Tamil date and star, what the app does in English and Tamil, and clearer messages when signing in fails. |
+| v1.6.0  | **Saved wish.** Save a wish with a reminder once, and send it every year by WhatsApp or SMS with a few taps, from your own number. |
 
 v1.4.0 was released 5 September 2026 and verified end to end on 6 September: the scheduled run fired unattended, wrote to the `mail` collection, and the email arrived.
 
@@ -34,11 +35,11 @@ v1.4.0 was released 5 September 2026 and verified end to end on 6 September: the
 
 ## What comes next
 
-1. **v1.5.7** — a new home page in place of the sign-in page (this version)
-2. **v1.6.0** — saved wish
-3. **v1.6.1** — wish emails, with 10 future dates, and a replacement for the Trigger Email extension before 31 March 2027
-4. **v1.6.2** — tidy-up
-5. **v2.0** — Android and iPhone app
+1. **v1.6.0** — saved wish (this version)
+2. **v1.6.1** — safer email sending: replaces the Trigger Email extension, live by the end of February 2027
+3. **v1.6.2** — early emails, 1 week or 1 month before, and a wish button in the morning email
+4. **v1.6.3** — tidy-up
+5. **v2.0** — Android and iPhone apps
 
 ---
 
@@ -70,7 +71,7 @@ Setup (all one-time):
 
 The Node 20 → 22 bump and the v1.4.1 digest change have both shipped manually, so the first automated run will happen against a codebase already known to deploy cleanly. See `functions/README.md`.
 
-**Known bug: flying west.** Left for v1.6.1, together with the wish emails, because it means changing and deploying the daily email function. Only the latest day's emails are remembered, so after flying west, a day that comes round again is emailed twice. Rare. It has a test marked as a known bug (`todo`) in `tests/integration/dailyEmail.test.js`; remove the mark when fixing it.
+**Known bug: flying west.** Left for v1.6.1, together with safer email sending, because it means changing and deploying the daily email function. Only the latest day's emails are remembered, so after flying west, a day that comes round again is emailed twice. Rare. It has a test marked as a known bug (`todo`) in `tests/integration/dailyEmail.test.js`; remove the mark when fixing it.
 
 **User profile backfill** — any user without `notifyByEmail` set needs to open the app once for their profile document to be written.
 
@@ -135,21 +136,25 @@ Replaces the sign-in page. How it works is in the README, under "The home page".
 
 ## v1.6.0 — saved wish
 
-Save a wish with a reminder, and send it with a **Send wish** button by WhatsApp or SMS. Details still to be decided.
+Save a wish with a reminder, and send it with a **Send wish** button by WhatsApp or SMS. How it works is in the README, under "Saved wishes".
 
 ---
 
-## v1.6.1 — wish emails
+## v1.6.1 — safer email sending
 
-Details still to be decided. Fix the "flying west" email bug at the same time (see Immediate items).
+Replace the Trigger Email extension. Live by the end of February 2027: Firebase Extensions shuts down on 31 March 2027. Fix the "flying west" email bug at the same time (see Immediate items).
 
 **10 future dates.** Save 10 future dates with each reminder instead of 5.
 
-**Deadline:** Firebase Extensions shuts down on 31 March 2027, so replace the Trigger Email extension before then.
+---
+
+## v1.6.2 — early emails
+
+An email 1 week or 1 month before the date, and a wish button in the morning email. Details still to be decided.
 
 ---
 
-## v1.6.2 — tidy-up
+## v1.6.3 — tidy-up
 
 Details still to be decided. See Technical debt below.
 

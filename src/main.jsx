@@ -7,6 +7,7 @@ import LoginPage from "./pages/LoginPage";
 import CalendarPage from "./pages/CalendarPage";
 import AddReminder from "./pages/AddReminder";
 import RemindersList from "./pages/RemindersList";
+import SendWish from "./pages/SendWish";
 import Settings from "./pages/Settings";
 import Privacy from "./pages/Privacy";
 import "./theme/appearance";
@@ -46,6 +47,14 @@ function AppRoutes() {
         element={
           <PrivateRoute>
             <RemindersList />
+          </PrivateRoute>
+        }
+      />
+      <Route
+        path="/reminders/wish/:id"
+        element={
+          <PrivateRoute>
+            <SendWish />
           </PrivateRoute>
         }
       />

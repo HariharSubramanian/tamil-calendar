@@ -2,6 +2,7 @@
 // src/components/SwitchRow.jsx
 // An on/off setting. The whole row is one button, so it is easy to tap, and the
 // Space and Enter keys work. "On" or "Off" is written out as well as coloured.
+// `inBox`: it is the top of a box that has the border.
 // ===========================================================================
 
 import { useId } from "react";
@@ -13,6 +14,7 @@ export default function SwitchRow({
   checked,
   onChange,
   disabled = false,
+  inBox = false,
 }) {
   const id = useId();
   return (
@@ -27,7 +29,7 @@ export default function SwitchRow({
       style={{
         width: "100%",
         minHeight: "44px",
-        border: `1px solid ${COLORS.borderForm}`,
+        border: inBox ? "none" : `1px solid ${COLORS.borderForm}`,
         borderRadius: "10px",
         padding: "14px",
         display: "flex",

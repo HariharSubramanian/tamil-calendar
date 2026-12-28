@@ -72,6 +72,16 @@ describe("deleting an account", () => {
     await expectAllGone(user);
   });
 
+  test("with wishes and phone numbers", async () => {
+    const wish = { by: "sms", phone: "+919876543210", text: "Hi" };
+    await writeDocuments(
+      listOf(user.uid, "reminders", 3, { ...amma, wish, wishDoneFor: "2027-01-15" }),
+    );
+    assert.deepEqual((await readCollection(`users/${user.uid}/reminders`))[0].wish, wish);
+    await deleteAccount(user);
+    await expectAllGone(user);
+  });
+
   test("leaves everybody else's data alone", async () => {
     const other = `other-${Date.now()}`;
     await writeDocument(`users/${other}`, { notifyByEmail: true });
