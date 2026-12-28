@@ -197,13 +197,16 @@ width of the window: one column below 900px (up to 640px wide), and the laptop l
 them: it puts a copy of the old dates over or under the new ones, moves them, and removes
 the copy. To add an effect, add a row to the table.
 
-The Today button (`TodayButton.jsx`) uses the same effect once, however far away the month is,
-and then the same hook draws a ring around today's date. In today's own month there is only
-the ring. A new day that starts by itself, and a date opened from "Coming up" or the list,
+The Today button (`TodayButton.jsx`) uses the same effect, with one page for each month on the
+way and at most four, each starting 90ms after the one before. The pages in between are the
+months just before today's, made by the hook with numbers only. When the last page has
+stopped, the hook draws a ring around today's date. In today's own month there is only the
+ring. A new day that starts by itself, and a date opened from "Coming up" or the list,
 have neither.
 
 The screen tests ask for less motion, so that the copy can't confuse them; only
-`monthEffect.spec.js` and `todayButton.spec.js` in `tests/screens` switch it on.
+`monthEffect.spec.js`, `todayButton.spec.js` and `todayPages.spec.js` in `tests/screens`
+switch it on.
 
 ### Tamil dates
 

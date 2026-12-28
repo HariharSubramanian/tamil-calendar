@@ -278,6 +278,10 @@ body {
   box-shadow: 0 0 28px 4px var(--sheet-shadow);
   backface-visibility: hidden;
 }
+/* One of several pages: its shadow comes when it starts to move. */
+.month-flipping {
+  box-shadow: none;
+}
 .month-copy {
   position: absolute;
   inset: 0 0 auto;

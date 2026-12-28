@@ -53,6 +53,10 @@ export async function openCalendar(page, { effect, hold = true, path = "/calenda
     window.moveTo = (part) => {
       for (const a of document.getAnimations()) a.currentTime = part * a.effect.getTiming().duration;
     };
+    // The same for several pages: this many milliseconds after they all began.
+    window.moveToTime = (ms) => {
+      for (const a of document.getAnimations()) a.currentTime = ms;
+    };
     window.finishAll = () => document.getAnimations().forEach((a) => a.finish());
   }, [effect, hold]);
   await page.goto(path);

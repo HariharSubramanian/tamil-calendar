@@ -122,9 +122,9 @@ for (const mode of ["light", "dark"]) {
     }
 
     for (const [name, effect] of Object.entries(EFFECTS)) {
-      test(`${name}: once from any month, the right way round, and then the ring`, async ({ page }) => {
+      test(`${name}: one page from the month beside it, the right way round, and then the ring`, async ({ page }) => {
         await openCalendar(page, { effect: name });
-        for (const months of [1, 14, -1, -14]) {
+        for (const months of [1, -1]) { // further away: todayPages.spec.js
           await clearList(page);
           await goAway(page, months);
           await today(page).click();
