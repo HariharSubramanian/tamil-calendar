@@ -10,8 +10,13 @@ import {
   expect,
   field,
   openList,
+  PHONE,
   signIn,
   star,
+  wish,
+  wishBox,
+  wishRow,
+  wishSwitch,
 } from "./helpers.js";
 
 export const LONG =
@@ -32,6 +37,18 @@ export const busyDay = [
   birthday("Today", 11, 1),
 ];
 
+// Today is 11 January. 500 characters is the longest wish.
+const LONG_WISH = `${TAMIL}\n${ONE_WORD}${ONE_WORD}\n${LONG} `.repeat(9).slice(0, 500);
+const byNumber = { by: "whatsapp", phone: PHONE };
+const bySms = { by: "sms", phone: PHONE };
+export const manyWishes = [
+  birthday(LONG, 12, 1, wish(LONG_WISH, byNumber)),
+  birthday(TAMIL, 11, 1, wish(LONG_WISH)),
+  birthday(ONE_WORD, 9, 1, wish(LONG_WISH, bySms)),
+  birthday("Amma", 10, 1, { ...wish(), wishDoneFor: "2027-01-10" }),
+  birthday("Appa", 15, 1),
+];
+
 const DATABASE = new RegExp(`127.0.0.1:${FIRESTORE_PORT}`);
 const text = (page, words) => expect(page.getByText(words)).toBeVisible();
 
@@ -44,6 +61,10 @@ async function openDeleteDialog(page) {
   await openSettings(page);
   await button(page, "Delete my account").click();
   await expect(page.getByRole("dialog")).toBeVisible();
+}
+async function openWish(page, id, date) {
+  await page.goto(`/reminders/wish/${id}?for=2027-01-${date}`);
+  await expect(page.getByLabel("Your wish")).toBeVisible();
 }
 async function openForm(page) {
   await page.goto("/reminders/add");
@@ -171,6 +192,98 @@ export const SCREENS = [
       await openForm(page);
       await button(page, "Save Reminder").click();
       await text(page, "Please enter a label / name.");
+    },
+  },
+  {
+    name: "form-wish",
+    has: [],
+    async open(page) {
+      await openForm(page);
+      await field(page, "Name / Label").fill("Amma");
+      await field(page, "Day (required)").fill("15");
+      await wishSwitch(page).click();
+      await button(page, "SMS").click();
+      await button(page, "Save Reminder").click();
+      await text(page, "Please enter a phone number for SMS.");
+      await text(page, "Please write your wish.");
+    },
+  },
+  {
+    name: "form-wish-filled",
+    has: manyWishes,
+    async open(page) {
+      await page.goto("/reminders/add?edit=r0");
+      await text(page, "0 characters left");
+    },
+  },
+  {
+    name: "calendar-wishes",
+    has: manyWishes,
+    async open(page) {
+      await page.goto("/calendar");
+      await expect(wishBox(page).getByRole("listitem")).toHaveCount(3);
+    },
+  },
+  {
+    name: "list-wishes",
+    has: manyWishes,
+    async open(page) {
+      await openList(page);
+      await page.context().setOffline(true);
+      await wishRow(page, "Amma").getByRole("button").click();
+      await expect(wishRow(page, "Amma")).toContainText("Could not save.");
+    },
+  },
+  {
+    name: "wish-tomorrow",
+    has: manyWishes,
+    async open(page) {
+      await page.addInitScript(() => {
+        navigator.clipboard.writeText = () => Promise.reject(new Error("blocked"));
+      });
+      await openWish(page, "r0", 12);
+      await button(page, "Copy wish").click();
+      await text(page, /^Could not copy/);
+    },
+  },
+  {
+    name: "wish-no-number",
+    has: manyWishes,
+    async open(page) {
+      await openWish(page, "r1", 11);
+      await page.context().setOffline(true);
+      await button(page, "Yes, I’ve sent it").click();
+      await text(page, /^Could not save/);
+    },
+  },
+  {
+    name: "wish-sms",
+    has: manyWishes,
+    open: (page) => openWish(page, "r2", "09"),
+  },
+  {
+    name: "wish-sent",
+    has: manyWishes,
+    async open(page) {
+      await openWish(page, "r3", 10);
+      await text(page, "You marked this as sent.");
+    },
+  },
+  {
+    name: "wish-gone",
+    has: [],
+    async open(page) {
+      await page.goto("/reminders/wish/nothing?for=2027-01-11");
+      await text(page, "This reminder no longer exists.");
+    },
+  },
+  {
+    name: "wish-failed",
+    has: [],
+    async open(page) {
+      await page.route(DATABASE, (route) => route.abort());
+      await page.goto("/reminders/wish/r0?for=2027-01-11");
+      await text(page, /^Could not load this wish/);
     },
   },
   {

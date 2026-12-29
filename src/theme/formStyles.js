@@ -12,6 +12,16 @@ export const formBox = {
   marginTop: "4px",
 };
 
+// A few words under a box.
+export const formNote = {
+  fontSize: "13px",
+  color: COLORS.textMuted,
+  marginTop: "6px",
+};
+
+// What is wrong with a box, under it.
+export const formProblem = { ...formNote, color: COLORS.dangerText };
+
 export const formLabel = {
   fontSize: "14px",
   fontWeight: 500,

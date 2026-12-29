@@ -29,6 +29,11 @@ export const MONTHS_EN = [
   "December",
 ];
 
+// "Sunday, 27 December"
+export function dateWithoutYear(date) {
+  return `${DAYS_EN[date.getDay()]}, ${date.getDate()} ${MONTHS_EN[date.getMonth()]}`;
+}
+
 export function fullDate(date) {
-  return `${DAYS_EN[date.getDay()]}, ${date.getDate()} ${MONTHS_EN[date.getMonth()]} ${date.getFullYear()}`;
+  return `${dateWithoutYear(date)} ${date.getFullYear()}`;
 }

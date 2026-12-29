@@ -26,6 +26,7 @@ function encode(value) {
   if (typeof value === "number") return { integerValue: String(value) };
   if (value instanceof Date) return { timestampValue: value.toISOString() };
   if (Array.isArray(value)) return { arrayValue: { values: value.map(encode) } };
+  if (typeof value === "object") return { mapValue: { fields: encodeFields(value) } };
   return { stringValue: value };
 }
 
@@ -110,6 +111,23 @@ export const deleteAccountElsewhere = (uid) =>
     method: "POST",
     body: JSON.stringify({ localId: uid }),
   });
+
+// The account that Google sign-in would give this person. Signing in later, in the
+// browser, gives the same one.
+export async function signInSample(google) {
+  const { localId } = await call(
+    `${AUTH}/identitytoolkit.googleapis.com/v1/accounts:signInWithIdp?key=not-a-real-key`,
+    {
+      method: "POST",
+      body: JSON.stringify({
+        postBody: `providerId=google.com&id_token=${encodeURIComponent(JSON.stringify(google))}`,
+        requestUri: "http://localhost",
+        returnSecureToken: true,
+      }),
+    },
+  );
+  return localId;
+}
 
 export async function clearEverything() {
   await Promise.all([

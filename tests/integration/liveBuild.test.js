@@ -15,6 +15,7 @@ const TEST_ONLY = [
   "not-a-real-key",
   "127.0.0.1", // both emulators
 ];
+const TRY_ONLY = ["sample-user"]; // of "npm run try"
 
 const SWAPPED = [
   "/src/firebase/config.js",
@@ -54,9 +55,20 @@ describe("the live build", () => {
 
   test("has no emulator address, demo project, test sign-in or test file", async () => {
     const { code, files } = await buildWith("vite.config.js");
-    for (const text of TEST_ONLY) assert.ok(!code.includes(text), text);
+    for (const text of [...TEST_ONLY, ...TRY_ONLY]) {
+      assert.ok(!code.includes(text), text);
+    }
     assert.deepEqual(files.filter((file) => file.includes("/tests/")), []);
     for (const file of SWAPPED) assert.ok(files.some((f) => f.endsWith(file)));
+  });
+
+  test("the same search finds all of them in the build of npm run try", async () => {
+    const { code, files } = await buildWith("tests/try/vite.config.js");
+    for (const text of [...TEST_ONLY, ...TRY_ONLY]) {
+      assert.ok(code.includes(text), text);
+    }
+    assert.ok(files.some((file) => file.includes("/tests/try/")));
+    for (const file of SWAPPED) assert.ok(!files.some((f) => f.endsWith(file)));
   });
 
   test("the same search finds all of them in the test build", async () => {

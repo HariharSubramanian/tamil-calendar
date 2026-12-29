@@ -54,25 +54,26 @@ function findProblems() {
     if (!box.width || !box.height) continue;
     if (box.left < -0.5 || box.right > innerWidth + 0.5) problems.push(`off screen: ${name(e)}`);
 
-    // Only a name on a laptop's date may be shortened; it is whole beside the month.
+    // Only a name on a laptop's date may be shortened; it is whole beside the month. A
+    // box with several lines scrolls up and down, but never sideways.
     const style = getComputedStyle(e);
     if (
       style.display !== "inline" &&
       !e.classList.contains("day-name") &&
       !["INPUT", "SELECT"].includes(e.tagName) &&
-      (e.scrollWidth > e.clientWidth + 1 || (style.overflowY !== "visible" && e.scrollHeight > e.clientHeight + 1))
+      (e.scrollWidth > e.clientWidth + 1 || (style.overflowY !== "visible" && e.tagName !== "TEXTAREA" && e.scrollHeight > e.clientHeight + 1))
     ) problems.push(`cut off: ${name(e)}`);
 
-    if (e.matches("a, button, input, select") && box.height < 43.99) {
+    if (e.matches("a, button, input, select, textarea") && box.height < 43.99) {
       problems.push(`only ${box.height}px high: ${name(e)}`);
     }
     const back = behind(e);
     const hasText = [...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim());
-    if ((hasText || e.matches("input, select")) && !e.closest(":disabled")) {
+    if ((hasText || e.matches("input, select, textarea")) && !e.closest(":disabled")) {
       const ratio = contrast(style.color, back);
       if (ratio < 4.5) problems.push(`text contrast ${ratio.toFixed(2)}: ${name(e)}`);
     }
-    if (e.matches("input, select")) {
+    if (e.matches("input, select, textarea")) {
       const edge = contrast(style.borderTopColor, behind(e.parentElement));
       if (edge < 3) problems.push(`border contrast ${edge.toFixed(2)}: ${name(e)}`);
       const hint = contrast(getComputedStyle(e, "::placeholder").color, back);

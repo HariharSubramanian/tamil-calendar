@@ -10,7 +10,11 @@ import { Pencil, Trash2 } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
 import { MONTH_TAMIL_TO_SCRIPT } from "../data/tamilMonths";
 import { NAK_TAMIL_TO_SCRIPT } from "../data/nakshatras";
-import { listReminders, deleteReminder } from "../firebase/reminders";
+import {
+  deleteReminder,
+  listReminders,
+  updateReminder,
+} from "../firebase/reminders";
 import { refreshOccurrences } from "../firebase/refreshOccurrences";
 import { useToday } from "../hooks/useToday";
 import {
@@ -19,9 +23,12 @@ import {
   parseIso,
   yearsAt,
 } from "../utils/reminderDates";
+import { wishesDue } from "../utils/wishDates";
+import { forgetDraft } from "../utils/wishDraft";
 import Button from "../components/Button";
 import LoadingScreen from "../components/LoadingScreen";
 import Page from "../components/Page";
+import WishBox from "../components/WishBox";
 import { COLORS, REMINDER } from "../theme/colors";
 
 export default function RemindersList() {
@@ -74,6 +81,7 @@ export default function RemindersList() {
       later: items.filter((item) => !isThisYear(item)),
     };
   }, [list, today]);
+  const wishes = useMemo(() => wishesDue(list, today), [list, today]);
 
   function describeDate(next) {
     const date = parseIso(next);
@@ -118,6 +126,7 @@ export default function RemindersList() {
     setDeleting(true);
     try {
       await deleteReminder(user.uid, id);
+      forgetDraft(id);
       setConfirmId(null);
       load();
     } catch (e) {
@@ -126,6 +135,13 @@ export default function RemindersList() {
     } finally {
       setDeleting(false);
     }
+  }
+
+  // A wish that was marked as sent by mistake.
+  async function markNotSent(id) {
+    const changes = { wishDoneFor: null };
+    await updateReminder(user.uid, id, changes);
+    setList((all) => all.map((r) => (r.id === id ? { ...r, ...changes } : r)));
   }
 
   const tag = (text, color, background) => (
@@ -293,6 +309,8 @@ export default function RemindersList() {
           </Button>
         </div>
       </div>
+
+      <WishBox wishes={wishes} onNotSent={markNotSent} />
 
       {list.length === 0 ? (
         <p

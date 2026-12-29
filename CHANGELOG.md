@@ -2,6 +2,21 @@
 
 All notable changes to this project are documented here.
 
+## [1.6.0] — 2026-12-29
+
+### Added
+
+- "Save a wish to send" on the form: a wish for WhatsApp or SMS, with a phone number if you like. You send it yourself, from your own number; the app never sends anything
+- "Wishes to send" at the top of the calendar and the Reminders page, from the day before the date until 3 days after it
+- A page that opens WhatsApp or SMS with the wish typed. The wish can be changed for this year or copied, and marked as sent. On a laptop, an SMS wish asks you to use your phone
+- The privacy page explains what is kept with a wish, and has an address to write to
+- For developers: `npm run try` starts the app with sample reminders, without live data
+
+### Changed
+
+- "Alert Message" on the form is now called "Note to myself", and says where it is shown
+- While wishes are waiting, phones hide the "Coming up" line on the calendar, and laptops leave those reminders out of "Coming up"
+
 ## [1.5.7] — 2026-12-28
 
 ### Added

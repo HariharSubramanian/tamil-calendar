@@ -34,6 +34,9 @@ falls that day. Built for personal and family use.
   day and the next three reminders beside it.
 - **Reminders list** — split into "Upcoming this year" and "Next year or
   later", each with an "in N days" countdown; tap a reminder to jump the calendar to that date.
+- **Saved wish** — a wish saved with a reminder is sent every year with a few taps, by
+  WhatsApp or SMS, from the user's own number. The app never sends anything by itself. See
+  [Saved wishes](#saved-wishes).
 - **Daily email digest** — one email at 06:00 in each user's own time zone, listing
   that day's reminders. Email can be switched off for one reminder on its form, or for
   the whole account in Settings. See [functions/README.md](functions/README.md).
@@ -99,6 +102,7 @@ npm run build     # production build into dist/
 npm run preview   # serve the built dist/ locally
 npm run lint      # ESLint over the app (not functions/)
 npm test          # quick tests, a few seconds; see Tests for the others
+npm run try       # the app with sample reminders, without live data; see below
 ```
 
 If a newly added import doesn't take effect, clear Vite's cache and hard-reload —
@@ -109,6 +113,27 @@ Remove-Item -Recurse -Force node_modules\.vite
 npm run dev
 # then Ctrl+Shift+R in the browser
 ```
+
+### Trying the app without live data
+
+`npm run dev` uses the real `.env`, so it shows live data. To press every button safely:
+
+```bash
+npm run try
+```
+
+It starts the Firebase emulators and the test build of the app, and opens
+http://127.0.0.1:4173 already signed in as a sample user. The first start can take a minute.
+The sample reminders are counted from today: wishes for tomorrow, today and 2 days ago, a
+birthday next month and a star birthday. Their only phone number belongs to nobody.
+
+- Press Ctrl+C in the same window to stop. Every change is then gone, and no emulator is left
+  running. In the Command Prompt, answer `Y` if Windows asks to terminate the batch job.
+- It needs the same programs as the emulator tests (see [Tests](#tests)). It can't run at the
+  same time as them, because both use the same ports.
+- It never reads `.env`, and stops if the project or the emulators are anything but the test
+  ones. The code is in `tests/try`; `tests/integration/liveBuild.test.js` checks that the live
+  build has none of it.
 
 ---
 
@@ -158,6 +183,7 @@ All app routes are defined in `src/main.jsx`. Everything except `/` and `/privac
 | `/calendar`       | `CalendarPage`  | Reminders-only month calendar.                                                       |
 | `/reminders/add`  | `AddReminder`   | Add a reminder. `?edit=<id>` reuses the same form to edit. Opened from a day of the calendar, it returns to that day. |
 | `/reminders/list` | `RemindersList` | All reminders, sorted by next occurrence.                                            |
+| `/reminders/wish/:id` | `SendWish`  | Opens WhatsApp or SMS with a saved wish typed. `?for=<date>` is the date of the birthday. |
 | `/settings`       | `Settings`      | Appearance and month effect (this device only), main email switch, reminders with email off, "Sign out" and "Delete my account". |
 | `/privacy`        | `Privacy`       | What is saved and who can see it, in English and Tamil. Opens without signing in.    |
 | `*`               | —               | Redirects to `/`.                                                                    |
@@ -225,6 +251,20 @@ The screen tests ask for less motion, so that the copy can't confuse them; only
 `monthEffect.spec.js`, `todayButton.spec.js` and `todayPages.spec.js` in `tests/screens`
 switch it on.
 
+### Saved wishes
+
+- `src/utils/wishDates.js` decides when a wish is shown: from the day before the date until 3
+  days after it. "Wishes to send" (`WishBox.jsx`) on the calendar and the Reminders page, and
+  the page that sends it (`SendWish.jsx`), all use it.
+- `src/utils/phoneNumber.js` reads a typed number, and `src/utils/wishLinks.js` makes the links
+  and knows whether the device can send an SMS (by the kind of device, not the window's width).
+- Opening WhatsApp never marks a wish as sent. "Yes, I’ve sent it" does, for one date only.
+- A wish changed on the send page is kept in `sessionStorage` (`wishDraft.js`), for this year
+  only, until it is marked as sent, switched off, or the user signs out.
+- **The number and the wish never go into our own addresses, console logs or emails.** When a
+  save fails, Firestore's own warning would write the whole reminder in the console, so
+  `src/firebase/reminders.js` lets Firestore log errors only. Don't raise that level.
+
 ### Tamil dates
 
 `tamilDateOf` and `starOfDay` in `src/utils/starDate.js` give the Tamil date and star of a
@@ -264,7 +304,7 @@ Stores the **definition**, not a fixed date, so it recurs yearly forever.
 | ------------------------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | `type`                    | all        | `"dob"` or `"tamil"`                                                                                                                      |
 | `label`                   | all        | name shown in lists and the email                                                                                                         |
-| `alertMessage`            | all        | auto-generated from the label if left blank; an automatic message follows a rename, one the user wrote is kept                            |
+| `alertMessage`            | all        | "Note to myself" on the form; auto-generated from the label if left blank; an automatic message follows a rename, one the user wrote is kept                            |
 | `emailMe`                 | all        | whether the daily email includes this reminder. Missing means on, so check `!== false`; reminders saved before v1.5.0 have no value       |
 | `occurrences`             | all        | array of up to 5 upcoming ISO dates, computed in the browser (`src/utils/buildOccurrences.js`) and stored so the digest can query by date |
 | `day`, `month`            | `dob`      | 1-based; required                                                                                                                         |
@@ -272,6 +312,8 @@ Stores the **definition**, not a fixed date, so it recurs yearly forever.
 | `occasion`                | `dob`      | `"birthday"` or `"anniversary"`                                                                                                           |
 | `tamilMonth`, `tamilStar` | `tamil`    | names in English letters, e.g. `"Aani"`; resolved via `@ishubhamx/panchangam-js`                                                          |
 | `starRepeat`              | `tamil`    | `"first"`, `"second"` or `"both"`: which date counts when the star comes twice in the month. Missing means `"second"`                     |
+| `wish`                    | all        | `null`, or `{ by, phone, text }`: `by` is `"whatsapp"` or `"sms"`, `phone` is like `"+919876543210"` or `null`. Always replaced whole. Missing means off |
+| `wishDoneFor`             | all        | `null`, or the date whose wish was marked as sent, e.g. `"2027-10-09"`. Switching the wish off sets both to `null`                        |
 | `createdAt`, `updatedAt`  | all        | server timestamps                                                                                                                         |
 
 Stored `occurrences` are checked each time the calendar or the reminders list

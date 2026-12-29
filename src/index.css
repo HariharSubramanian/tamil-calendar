@@ -337,6 +337,51 @@ body {
   display: none;
 }
 
+/* "Wishes to send", on the calendar and the Reminders page */
+.wishes {
+  margin: 12px 0;
+}
+.wish-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  padding: 10px 0;
+}
+.wish-row + .wish-row {
+  border-top: 1px solid;
+}
+.wish-row:last-child {
+  padding-bottom: 0;
+}
+/* The buttons go under a name with less room than this. */
+.wish-row-text {
+  flex: 1 1 130px;
+}
+.wish-row-buttons {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+/* The page that sends a wish, and the form */
+.wish-text {
+  display: block;
+  resize: vertical;
+}
+.wish-copy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+.wish-copy > p {
+  flex: 1 1 150px;
+}
+
 /* Reminders */
 .cards {
   display: grid;
@@ -738,8 +783,9 @@ body {
   .calendar {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 320px;
-    grid-template-rows: auto 1fr;
+    grid-template-rows: auto auto 1fr;
     grid-template-areas:
+      "month wishes"
       "month day"
       "month coming";
     column-gap: 28px;
@@ -749,6 +795,10 @@ body {
   }
   .calendar-day {
     grid-area: day;
+  }
+  .calendar .wishes {
+    grid-area: wishes;
+    margin: 0;
   }
   .coming-up {
     grid-area: coming;
@@ -866,6 +916,13 @@ body {
 
   .cards {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  /* As wide as one card. */
+  .wishes {
+    max-width: calc(50% - 5px);
+  }
+  .calendar .wishes {
+    max-width: none;
   }
   .card-button {
     width: auto;
