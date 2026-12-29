@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import process from "node:process";
 import { clearEverything, readCollection, readDocument } from "../support/emulators.js";
-import { FAKE_KEY, startFakeBrevo } from "../support/fakeBrevo.js";
+import { FAKE_ID, FAKE_PASS, FAKE_SECRET, startFakeBrevo } from "../support/fakeBrevo.js";
 
 // Everything the function logs, as { severity, message, uid, status }.
 let logs = [];
@@ -20,6 +20,7 @@ for (const name of ["log", "info", "warn", "error"]) {
 const require = createRequire(import.meta.url);
 const { dailyDigest } = require("../../functions/index.js");
 const admin = require("../../functions/node_modules/firebase-admin");
+const { declaredParams } = require("../../functions/node_modules/firebase-functions/lib/params");
 const db = admin.firestore();
 const brevo = await startFakeBrevo();
 
@@ -99,7 +100,9 @@ afterEach(() => {
   // In every test here: nothing personal in a log, or that shouldn't be in an email.
   const logged = JSON.stringify(allLogs);
   assert.doesNotMatch(logged, /@|example|Amma|Appa|Paati|Secret|Hidden|77009/);
-  assert.ok(!logged.includes(FAKE_KEY));
+  for (const hidden of [FAKE_ID, FAKE_SECRET, "fake%2Bsecret", FAKE_PASS]) {
+    assert.ok(!logged.includes(hidden));
+  }
   assert.doesNotMatch(JSON.stringify(brevo.accepted), /Hidden|77009|44770/);
 });
 after(async () => {
@@ -449,6 +452,165 @@ describe("when Brevo has a problem", () => {
   });
 });
 
+describe("the pass for each run", () => {
+  const NO_PASS = "Brevo gave no pass";
+  const PASS = "POST /realms/partner/oauth/token";
+  const OLD = "Today: Amma";
+
+  test("a new one in each run, first of all, and only for our own emails", async () => {
+    await addUser();
+    await addReminder("Amma", DAY);
+    await runHours(6, 8);
+    assert.equal(brevo.passes.size, 3);
+    assert.equal(brevo.asked[0], PASS);
+    assert.equal(brevo.asked.filter((name) => name === PASS).length, 3);
+    for (const scope of brevo.scopes) {
+      assert.deepEqual(scope.split(" ").sort(), [
+        "transactional.email:read",
+        "transactional.email:write",
+      ]);
+    }
+    assert.deepEqual(subjects(), [AMMA]);
+  });
+
+  const withPass = (access_token) => JSON.stringify({ access_token });
+  for (const [what, answer, status] of [
+    ["400", 400, 400],
+    ["401", 401, 401],
+    ["429", 429, 429],
+    ["500", 500, 500],
+    ["no answer for 15 seconds", "silent", "no answer"],
+    ["a lost connection", "lost", "no answer"],
+    ["a redirect", "redirect", "no answer"],
+    ["an answer that is not JSON", "<html>Hello</html>", 200],
+    ["an empty answer", "", 200],
+    ["an answer without a pass", "{}", 200],
+    ["a pass that is not text", withPass(5), 200],
+    ["a pass that can't be sent", withPass(`${FAKE_PASS}\nmore`), 200],
+  ]) {
+    test(`${what}: no email, no claim, one error, and the next hour sends once`, async () => {
+      direct(MEENA); // and Ravi is on the old way
+      for (const uid of [MEENA, RAVI]) {
+        await addUser(uid);
+        await addReminder("Amma", DAY, {}, uid);
+      }
+      await addReminder("Appa", "2027-01-22", { earlyDays: 7 });
+      brevo.insteadOfPass = answer;
+      await runAt(at(6));
+      const errors = logs.filter((l) => l.severity === "ERROR");
+      assert.deepEqual(errors.map((l) => l.status), [status]);
+      assert.deepEqual(takeErrors(), [NO_PASS]);
+      assert.deepEqual(brevo.asked, [PASS]);
+      assert.equal((await profile()).sentEmails, undefined);
+      assert.deepEqual(await byOldWay(RAVI), [OLD]);
+
+      brevo.insteadOfPass = undefined;
+      await runHours(7, 9);
+      assert.deepEqual(subjects(), [AMMA]);
+      assert.match(brevo.accepted[0].textContent, /Appa's birthday/);
+      assert.deepEqual(await states(), ["sent", "sent"]);
+      assert.deepEqual(await byOldWay(RAVI), [OLD]);
+      assert.deepEqual(await byOldWay(MEENA), []);
+    });
+  }
+
+  test("one that stops working in the middle: nothing is lost or sent twice", async () => {
+    const uids = [MEENA, RAVI, "Third"];
+    for (const uid of uids) {
+      await addUser(uid);
+      await addReminder("Amma", DAY, {}, uid);
+    }
+    await addUser("Old");
+    await addReminder("Amma", DAY, {}, "Old");
+    brevo.instead = () => (brevo.accepted.length > 0 ? 401 : undefined);
+    await runAt(at(6));
+    assert.equal(brevo.accepted.length, 1);
+    assert.deepEqual(takeErrors(), [
+      "Brevo refused the email",
+      "Stopped early, the rest wait for the next hour",
+    ]);
+    const all = [...uids, "Old"];
+    const claims = (await Promise.all(all.map((uid) => states(uid)))).flat();
+    assert.deepEqual(claims, ["sent"]);
+    brevo.instead = () => undefined;
+    await runHours(7, 8);
+    for (const uid of all) assert.deepEqual(subjects(uid), [AMMA]);
+  });
+
+  test("one that stops working for a single user leaves the old way alone", async () => {
+    direct(MEENA);
+    for (const uid of [MEENA, RAVI]) {
+      await addUser(uid);
+      await addReminder("Amma", DAY, {}, uid);
+    }
+    brevo.instead = (name) => (name === "POST /smtp/email" ? 401 : undefined);
+    await runAt(at(6));
+    assert.deepEqual(takeErrors(), ["Brevo refused the email"]);
+    assert.deepEqual([await states(), await byOldWay(RAVI)], [[], [OLD]]);
+    brevo.instead = () => undefined;
+    await runHours(7, 8);
+    assert.deepEqual([subjects(), await byOldWay(RAVI)], [[AMMA], [OLD]]);
+  });
+
+  test("none after a lost answer: Brevo is asked later, and nothing comes twice", async () => {
+    await addUser();
+    await addReminder("Amma", DAY);
+    brevo.instead = (name) => (name === "POST /smtp/email" ? "lost" : undefined);
+    await runAt(at(6));
+    brevo.instead = () => undefined;
+    brevo.insteadOfPass = 401;
+    await runHours(7, 11); // longer than the 3 hours after which it is sent again
+    assert.deepEqual(await states(), ["sending"]);
+    assert.equal(takeErrors().length, 6);
+    brevo.insteadOfPass = undefined;
+    await runHours(12, 13);
+    assert.deepEqual([subjects(), await states()], [[AMMA], ["sent"]]);
+  });
+
+  test("none all day: an early email comes up to 3 days late", async () => {
+    await addUser();
+    await addReminder("Appa", "2027-01-22", { earlyDays: 7 });
+    brevo.insteadOfPass = 401;
+    for (const day of [DAY, "2027-01-16", "2027-01-17"]) await runHours(0, 23, day);
+    takeErrors();
+    brevo.insteadOfPass = undefined;
+    await runHours(6, 9, "2027-01-18");
+    assert.deepEqual(subjects(), ["In 4 days: Appa's birthday"]);
+  });
+
+  test("none since a reminder was added: its early email comes the next day", async () => {
+    await addUser();
+    await runAt(at(6)); // nothing due, so today is finished
+    assert.equal((await profile()).checkedTo, DAY);
+    await addReminder("Appa", "2027-01-22", { earlyDays: 7 });
+    brevo.insteadOfPass = 500;
+    await runHours(14, 23);
+    takeErrors();
+    brevo.insteadOfPass = undefined;
+    await runHours(6, 8, "2027-01-16");
+    assert.deepEqual(subjects(), ["In 6 days: Appa's birthday"]);
+  });
+
+  test("nobody on the new way: the secrets are not even read", async () => {
+    direct("");
+    await addUser();
+    await addReminder("Amma", DAY);
+    const read = [];
+    for (const secret of declaredParams.filter(({ name }) => name.startsWith("BREVO_"))) {
+      const original = secret.value;
+      mock.method(secret, "value", function () {
+        read.push(secret.name);
+        return original.call(secret);
+      });
+    }
+    await runAt(at(6));
+    assert.deepEqual([read, brevo.asked, await byOldWay()], [[], [], [OLD]]);
+    direct("all");
+    await runAt(at(7));
+    assert.deepEqual(read, ["BREVO_CLIENT_ID", "BREVO_CLIENT_SECRET"]);
+  });
+});
+
 describe("one run at a time, and in time", () => {
   test("two runs at the same moment send one email", async () => {
     await addUser();
@@ -483,11 +645,14 @@ describe("one run at a time, and in time", () => {
     assert.deepEqual(subjects(MEENA), ["In 1 week: Appa's birthday"]);
   });
 
-  test("the function has 540 seconds, no retries and only this secret", () => {
+  test("the function has 540 seconds, no retries and only these secrets", () => {
     const { timeoutSeconds, scheduleTrigger, secretEnvironmentVariables } = dailyDigest.__endpoint;
     assert.equal(timeoutSeconds, 540);
     assert.equal(scheduleTrigger.retryConfig.retryCount, 0);
-    assert.deepEqual(secretEnvironmentVariables, [{ key: "BREVO_API_KEY" }]);
+    assert.deepEqual(secretEnvironmentVariables, [
+      { key: "BREVO_CLIENT_ID" },
+      { key: "BREVO_CLIENT_SECRET" },
+    ]);
   });
 });
 
@@ -652,7 +817,7 @@ describe("who is on the new way", () => {
     await addUser();
     await addReminder("Amma", DAY);
     const address = process.env.FAKE_BREVO;
-    process.env.FAKE_BREVO = "https://api.brevo.com/v3";
+    process.env.FAKE_BREVO = "https://api.brevo.com";
     try {
       await assert.rejects(runAt(at(6)), /must not use the real Brevo/);
     } finally {

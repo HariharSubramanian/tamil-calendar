@@ -261,7 +261,7 @@ describe("who is on the new way", () => {
 });
 
 test("an emulator never gets the real Brevo, and the live function never a fake one", () => {
-  const real = "https://api.brevo.com/v3";
+  const real = "https://api.brevo.com";
   const fake = "http://127.0.0.1:5555";
   assert.equal(brevoAddress({}), real);
   assert.equal(brevoAddress({ FAKE_BREVO: fake, GCLOUD_PROJECT: "tamil-calendar-b4044" }), real);

@@ -39,13 +39,29 @@ project, on the branch of v1.6.1. Wait a day or more between steps 3, 4 and 5.
 **Merge the pull request only in step 6.** Merging puts the app live, and its form promises
 early emails, which the old way never sends.
 
-1. **Save the key.** In Brevo, make an API key (Settings → SMTP & API → API keys; not the
-   SMTP key), and check there that `ninaivootal.tamilcalender@gmail.com` is a verified
-   sender and that API calls are not limited to certain IP addresses: the function has no
-   fixed one. Then run this, and paste the key when it asks. Never put it anywhere else.
+1. **Let the function in to Brevo.** First check two things in Brevo:
+   `ninaivootal.tamilcalender@gmail.com` is a verified sender, and unknown IP addresses are
+   not blocked (Settings → Security → Authorized IPs; see "Blocked addresses" below).
+
+   Then open an ordinary terminal **outside the project folder**, and do these in order:
 
    ```bash
-   npx firebase-tools@16.0.1 functions:secrets:set BREVO_API_KEY --project tamil-calendar-b4044
+   npx --yes @getbrevo/cli@2.6.2 login
+   npx --yes @getbrevo/cli@2.6.2 app create --name "Ninaivootal emails" --distribution private --m2m --scopes "transactional.email:read,transactional.email:write"
+   ```
+
+   The second one shows a client ID and a client secret. Save each with its own command,
+   and paste the value when it asks. Never put them anywhere else.
+
+   ```bash
+   npx firebase-tools@16.0.1 functions:secrets:set BREVO_CLIENT_ID --project tamil-calendar-b4044
+   npx firebase-tools@16.0.1 functions:secrets:set BREVO_CLIENT_SECRET --project tamil-calendar-b4044
+   ```
+
+   Sign out, and close the terminal, because the secret was shown in it:
+
+   ```bash
+   npx --yes @getbrevo/cli@2.6.2 logout
    ```
 
 2. **Write down who is on the new way**: nobody. Make the file
@@ -78,8 +94,16 @@ new way also keeps `lastNotified`, so the old way knows what was sent. Two limit
 emails stop, although the form still offers them, and an email whose result is still unknown at that moment
 ("Result unknown" in the log) can come a second time. The extension must still be there.
 
-**Changing the key**: save the new one with the command of step 1, deploy, and only then
-delete the old one in Brevo.
+**If the secret leaks**: make a new one with the Brevo command `app secret rotate` (sign in
+first and sign out afterwards, as in step 1), save it as `BREVO_CLIENT_SECRET`, and deploy
+at once. The old one may stop working immediately; until the deploy, no emails go out the
+new way, and they are tried again every hour. A pass that was already given works for up to
+an hour more.
+
+**Blocked addresses**: Brevo may start blocking unknown IP addresses by itself after about
+30 days, and emails the owner of the account. The function has no fixed address, so this
+blocking must stay off (Settings → Security → Authorized IPs). Look there first if emails
+stop about a month after the release.
 
 ### Removing the extension
 
@@ -98,11 +122,12 @@ Only after `all` has worked for at least two weeks without going back, and befor
 
 [`directEmails.js`](directEmails.js) is one run:
 
-1. **Read** the users with `notifyByEmail == true` who are on the new way, their addresses
+1. **Get a pass** from Brevo (see "The pass" below). Without one, the run ends here.
+2. **Read** the users with `notifyByEmail == true` who are on the new way, their addresses
    from **Firebase Auth**, and Brevo's **blocked list**.
-2. **For each user**, if it is 06:00 or later where they are: settle emails whose result is
+3. **For each user**, if it is 06:00 or later where they are: settle emails whose result is
    unknown, then let [`emailPlan.js`](emailPlan.js) choose what is due.
-3. **Send**, the users with something today first. [`emailMessage.js`](emailMessage.js)
+4. **Send**, the users with something today first. [`emailMessage.js`](emailMessage.js)
    writes one email with today's and early reminders. No new email is started after 480
    seconds; the rest wait for the next hour.
 
@@ -118,16 +143,17 @@ Each email of a reminder has a key in `users/{uid}.sentEmails`, such as
 
 | What happens | What follows |
 | --- | --- |
+| no pass | nothing is claimed; tried again every hour |
 | accepted (201, 202) | sent |
 | 400 | only this email failed; tried again every hour |
-| other 4xx, such as 401 (key) or 429 (too many) | claim taken back, and the run stops |
+| other 4xx, such as 401 (pass) or 429 (too many) | claim taken back, and the run stops |
 | no answer, 408 or 5xx | nobody knows. After 30 minutes, a later run asks Brevo whether an email with that tag exists, and sends again only if not. If Brevo can't say for 3 hours, it is sent again |
 | three without an answer in a row | the run stops |
 
 Two runs at the same time are safe, because the second one sees the first one's claims.
 Entries are removed 45 days after the reminder's date. `checkedTo` is the last finished
 day: from it, a missed early email is found and sent up to 3 days late, with the true
-number of days. An email for the day itself is lost only if Brevo is down all day.
+number of days. An email for the day itself is lost only if Brevo is down, or gives no pass, all day.
 
 ### Early emails
 
@@ -143,13 +169,30 @@ tests check that it agrees with `emailPlan.js`.
   next run unblocks the address in Brevo first.
 - **Any other block** (bounced, spam): only an error in the log, every hour. Look at it in Brevo.
 
-### Logs and the key
+### The pass
+
+The function has no API key. In every run it shows Brevo its client ID and secret, and gets
+a pass (OAuth 2.0 "client credentials", which Brevo recommends for servers). A pass lasts
+about an hour, longer than a run can take, and is only for our transactional emails. It is
+never saved and never logged.
+
+The two secrets are `BREVO_CLIENT_ID` and `BREVO_CLIENT_SECRET`, given only to
+`dailyDigest`. While `EMAIL_DIRECT_FOR` is empty, they are not read, and no pass is asked for.
+
+**No yearly change of a key is planned.** Brevo's documents do not say whether a client
+secret ever expires. If it does, or anything else is wrong with it, every run logs the error
+**"Brevo gave no pass"** with the status: 400 or 401 most likely means the ID or the secret,
+429 too many requests, 5xx or "no answer" a problem at Brevo. Nothing is claimed then, and
+the next hour tries again. The run only makes sure that today doesn't count as finished in
+`checkedTo`, so that an early email due today is still found tomorrow.
+
+### Logs
 
 Logs have user IDs and statuses only. Never log an error's own text: it can contain a name,
-an address or the key. **Whatever needs a person is logged as an error**, so an alert on
+an address or the pass. **Whatever needs a person is logged as an error**, so an alert on
 `severity>=ERROR` for `dailyDigest` finds it.
 
-The key is the secret `BREVO_API_KEY`, given only to `dailyDigest`. In an emulator,
+In an emulator,
 [`brevo.js`](brevo.js) refuses the real Brevo and takes only a fake one on the same computer.
 
 ### Tests
@@ -304,7 +347,7 @@ above:
 npx firebase-tools@16.0.1 deploy --only functions:dailyDigest --project tamil-calendar-b4044
 ```
 
-A deploy needs the secret `BREVO_API_KEY` and a value for `EMAIL_DIRECT_FOR` in
+A deploy needs the secrets `BREVO_CLIENT_ID` and `BREVO_CLIENT_SECRET`, and a value for `EMAIL_DIRECT_FOR` in
 `functions/.env.tamil-calendar-b4044`. Without the value it asks for one. **On another
 computer that file is missing**: copy the current value first, or everybody could go back to
 the old way.

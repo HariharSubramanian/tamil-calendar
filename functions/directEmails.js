@@ -15,7 +15,7 @@
 //   lastNotified  the old way's record. Kept up to date, so it can take over any day
 //
 // Logs have user IDs and statuses only. Never log an error's own text: it can contain
-// a name, an address or the key. Whatever Hari must look at is an error.
+// a name, an address or the pass. Whatever Hari must look at is an error.
 // ===========================================================================
 
 const { randomUUID } = require("node:crypto");
@@ -62,6 +62,28 @@ function localTime(timeZone) {
   }
 }
 
+// As long as something is due, the day before counts as the last finished one, so
+// that an early email that fails all day is found again tomorrow.
+function notFinished(checkedTo, today) {
+  const yesterday = addDays(today, -1);
+  return checkedTo && checkedTo < yesterday ? checkedTo : yesterday;
+}
+
+// Instead of a run, when Brevo gave no pass. A reminder added since the last run may
+// have an early email due today, so today can't count as finished.
+async function keepTodayOpen({ db, isDirect, log }) {
+  const found = await db.collection("users").where("notifyByEmail", "==", true).get();
+  for (const user of found.docs.filter(({ id }) => isDirect(id))) {
+    try {
+      const { checkedTo: before, timezone } = user.data();
+      const checkedTo = notFinished(before, localTime(timezone).today);
+      if (checkedTo !== before) await user.ref.update({ checkedTo });
+    } catch (error) {
+      log.error("Could not keep today open", { uid: user.id, status: error?.code });
+    }
+  }
+}
+
 async function sendDirectEmails({ db, auth, brevo, remove, isDirect, startedAt, log }) {
   const outOfTime = () => Date.now() - startedAt > NO_NEW_EMAILS_AFTER_MS;
 
@@ -88,7 +110,7 @@ async function sendDirectEmails({ db, auth, brevo, remove, isDirect, startedAt, 
   }
 
   // The addresses Brevo refuses to send to, and why. Read in every run, which also
-  // shows early that the key works.
+  // shows early that the pass works.
   async function readBlocked() {
     const reasons = new Map();
     try {
@@ -226,13 +248,6 @@ async function sendDirectEmails({ db, auth, brevo, remove, isDirect, startedAt, 
     return mustWait ? null : latest;
   }
 
-  // As long as something is due, the day before counts as the last finished one, so
-  // that an early email that fails all day is found again tomorrow.
-  const notFinished = (checkedTo, today) => {
-    const yesterday = addDays(today, -1);
-    return checkedTo && checkedTo < yesterday ? checkedTo : yesterday;
-  };
-
   // What is due for one user: { user, address, today, choose, hasToday }, or null.
   async function prepare(user, address, blocked) {
     const saved = user.data();
@@ -324,7 +339,7 @@ async function sendDirectEmails({ db, auth, brevo, remove, isDirect, startedAt, 
   }
 
   // "sent", "nothing", "unknown", "refused" (only this email) or "stop" (Brevo would
-  // refuse the others too: a wrong key, or too many emails).
+  // refuse the others too: a pass that stopped working, or too many emails).
   async function send(job) {
     const { id: uid } = job.user;
     const tag = randomUUID();
@@ -409,4 +424,4 @@ async function sendDirectEmails({ db, auth, brevo, remove, isDirect, startedAt, 
   log.info("Direct email run finished", { users: users.length, sent });
 }
 
-module.exports = { sendDirectEmails };
+module.exports = { keepTodayOpen, sendDirectEmails };

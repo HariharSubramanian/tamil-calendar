@@ -14,7 +14,7 @@ All notable changes to this project are documented here.
 
 ### Changed
 
-- The daily email function can send straight to Brevo, without the Firebase Trigger Email extension. Users are moved over step by step; until then their emails, and the look of them, stay as they were
+- The daily email function can send straight to Brevo, without the Firebase Trigger Email extension. It uses no fixed API key: every run gets a new pass from Brevo, which lasts about an hour and is only for the app's own emails. Users are moved over step by step; until then their emails, and the look of them, stay as they were
 - The privacy page says when emails come, what is in them, and what is recorded about them
 
 ### Fixed

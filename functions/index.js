@@ -33,7 +33,7 @@ const { setGlobalOptions } = require("firebase-functions");
 const logger = require("firebase-functions/logger");
 const admin = require("firebase-admin");
 const { connectToBrevo } = require("./brevo");
-const { sendDirectEmails } = require("./directEmails");
+const { keepTodayOpen, sendDirectEmails } = require("./directEmails");
 const { remindersToEmail } = require("./emailFilter");
 const { readEmailWay } = require("./emailWay");
 
@@ -45,7 +45,9 @@ setGlobalOptions({ maxInstances: 10, region: "asia-south1" });
 
 // Who gets their emails the new way: empty for nobody, one user ID, or "all".
 const EMAIL_DIRECT_FOR = defineString("EMAIL_DIRECT_FOR", { default: "" });
-const BREVO_API_KEY = defineSecret("BREVO_API_KEY");
+// What the function shows Brevo to get a pass, a new one in every run.
+const BREVO_CLIENT_ID = defineSecret("BREVO_CLIENT_ID");
+const BREVO_CLIENT_SECRET = defineSecret("BREVO_CLIENT_SECRET");
 
 // Fallback zone for a profile whose `timezone` is missing or unparseable.
 const TIMEZONE = "Asia/Kolkata";
@@ -266,10 +268,19 @@ async function sendDirectly(way, startedAt) {
     logger.error("EMAIL_DIRECT_FOR is not the ID of a user");
     return;
   }
+  const { brevo, status } = await connectToBrevo(
+    BREVO_CLIENT_ID.value().trim(),
+    BREVO_CLIENT_SECRET.value().trim(),
+  );
+  if (!brevo) {
+    logger.error("Brevo gave no pass", { status });
+    await keepTodayOpen({ db, isDirect: way.isDirect, log: logger });
+    return;
+  }
   await sendDirectEmails({
     db,
     auth: admin.auth(),
-    brevo: connectToBrevo(BREVO_API_KEY.value().trim()),
+    brevo,
     remove: FieldValue.delete(),
     isDirect: way.isDirect,
     startedAt,
@@ -286,7 +297,7 @@ exports.dailyDigest = onSchedule(
     region: "asia-south1",
     timeoutSeconds: 540,
     retryCount: 0,
-    secrets: [BREVO_API_KEY],
+    secrets: [BREVO_CLIENT_ID, BREVO_CLIENT_SECRET],
   },
   async () => {
     const startedAt = Date.now();
