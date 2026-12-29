@@ -1,5 +1,6 @@
 import {
   birthday,
+  earlyBox,
   emailSwitch,
   expect,
   expectToFit,
@@ -12,7 +13,12 @@ const NOTE = "Email reminders are off in Settings, so no emails will be sent.";
 
 test("the main email switch is saved, and the form mentions it", async ({ page, person }) => {
   await page.goto("/settings");
-  await expect(page.getByText(`sent to ${person.email}`)).toBeVisible();
+  await expect(
+    page.getByText(
+      `One morning email with anything happening that day and the early reminders you chose, sent to ${person.email}.`,
+      { exact: true },
+    ),
+  ).toBeVisible();
   await expect(mainSwitch(page)).toBeChecked();
   await expectToFit(page);
   await mainSwitch(page).click();
@@ -22,6 +28,7 @@ test("the main email switch is saved, and the form mentions it", async ({ page, 
 
   await page.goto("/reminders/add");
   await expect(page.getByText(NOTE)).toBeVisible();
+  await expect(earlyBox(page)).toBeVisible();
 
   await page.goto("/settings");
   await mainSwitch(page).click();

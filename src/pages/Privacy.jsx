@@ -17,11 +17,11 @@ const ENGLISH = {
   parts: [
     [
       "What we save",
-      "Your name, email address and photo link from Google, your time zone and email choices, and what you type into your reminders.",
+      "Your name, email address and photo link from Google, your time zone and email choices, what you type into your reminders, and a record of which emails were sent.",
     ],
     [
       "Emails",
-      "They contain the reminder’s name, its occasion or Tamil month and star, and your note to yourself. A company called Brevo delivers them. We clear our copies after about a month.",
+      "They contain the reminder’s name, its date, its occasion or Tamil month and star, the age if you saved the year, and your note to yourself. They come on the day, and earlier if you choose. A company called Brevo delivers them and keeps its own record of them. We clear our copies after about a month.",
     ],
     [
       "Wishes",
@@ -47,11 +47,11 @@ const TAMIL = {
   parts: [
     [
       "நாங்கள் சேமிப்பவை",
-      "Google-இலிருந்து உங்கள் பெயர், மின்னஞ்சல் முகவரி, புகைப்பட இணைப்பு; உங்கள் நேர மண்டலம், மின்னஞ்சல் விருப்பங்கள், மற்றும் நினைவூட்டல்களில் நீங்கள் எழுதுபவை.",
+      "Google-இலிருந்து உங்கள் பெயர், மின்னஞ்சல் முகவரி, புகைப்பட இணைப்பு; உங்கள் நேர மண்டலம், மின்னஞ்சல் விருப்பங்கள், மற்றும் நினைவூட்டல்களில் நீங்கள் எழுதுபவை. எந்த மின்னஞ்சல்கள் அனுப்பப்பட்டன என்ற பதிவையும் வைத்திருப்போம்.",
     ],
     [
       "மின்னஞ்சல்கள்",
-      "அவற்றில் நினைவூட்டலின் பெயர், அது பிறந்தநாளா, திருமண நாளா என்பது அல்லது தமிழ் மாதமும் நட்சத்திரமும், மற்றும் உங்களுக்காக நீங்கள் எழுதிய குறிப்பு இருக்கும். Brevo என்ற நிறுவனம் அவற்றை அனுப்புகிறது. எங்களிடம் உள்ள நகல்களைச் சுமார் ஒரு மாதத்திற்குப் பிறகு அழித்துவிடுவோம்.",
+      "அவற்றில் நினைவூட்டலின் பெயர், தேதி, அது பிறந்தநாளா, திருமண நாளா என்பது அல்லது தமிழ் மாதமும் நட்சத்திரமும், ஆண்டைச் சேமித்திருந்தால் வயது, மற்றும் உங்களுக்காக நீங்கள் எழுதிய குறிப்பு இருக்கும். அவை அந்த நாளில் வரும்; நீங்கள் தேர்ந்தெடுத்தால் முன்கூட்டியும் வரும். Brevo என்ற நிறுவனம் அவற்றை அனுப்புகிறது; அதன் பதிவையும் அது வைத்திருக்கும். எங்களிடம் உள்ள நகல்களைச் சுமார் ஒரு மாதத்திற்குப் பிறகு அழித்துவிடுவோம்.",
     ],
     [
       "வாழ்த்துகள்",

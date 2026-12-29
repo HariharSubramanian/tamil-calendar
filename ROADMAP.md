@@ -28,6 +28,7 @@ Last updated: 29 December 2026
 | v1.5.6  | **Dark mode.** Automatic, Light or Dark in Settings, for each device, and a choice of effects when the calendar changes month. |
 | v1.5.7  | **New home page.** Before signing in: today on a calendar sheet with its Tamil date and star, what the app does in English and Tamil, and clearer messages when signing in fails. |
 | v1.6.0  | **Saved wish.** Save a wish with a reminder once, and send it every year by WhatsApp or SMS with a few taps, from your own number. |
+| v1.6.1  | **Better and early emails.** A new look, an early email for each reminder, and safer sending: the function sends straight to Brevo, without the Trigger Email extension. |
 
 v1.4.0 was released 5 September 2026 and verified end to end on 6 September: the scheduled run fired unattended, wrote to the `mail` collection, and the email arrived.
 
@@ -35,10 +36,10 @@ v1.4.0 was released 5 September 2026 and verified end to end on 6 September: the
 
 ## What comes next
 
-1. **v1.6.0** — saved wish (this version)
-2. **v1.6.1** — safer email sending: replaces the Trigger Email extension, live by the end of February 2027
-3. **v1.6.2** — early emails, 1 week or 1 month before, and a wish button in the morning email
-4. **v1.6.3** — tidy-up
+1. **v1.6.1** — emails (this version). Everybody must be on the new way of sending by the end of February 2027
+2. **v1.6.2** — hide phone numbers and wishes from the database view
+3. **v1.7.0** — hide names and notes
+4. **v1.7.1** — tidy-up
 5. **v2.0** — Android and iPhone apps
 
 ---
@@ -71,7 +72,7 @@ Setup (all one-time):
 
 The Node 20 → 22 bump and the v1.4.1 digest change have both shipped manually, so the first automated run will happen against a codebase already known to deploy cleanly. See `functions/README.md`.
 
-**Known bug: flying west.** Left for v1.6.1, together with safer email sending, because it means changing and deploying the daily email function. Only the latest day's emails are remembered, so after flying west, a day that comes round again is emailed twice. Rare. It has a test marked as a known bug (`todo`) in `tests/integration/dailyEmail.test.js`; remove the mark when fixing it.
+**Known bug: flying west.** Fixed in v1.6.1 for everybody on the new way of sending. The old way still has it: only the latest day's emails are remembered, so after flying west, a day that comes round again is emailed twice. Rare. Its test, marked as a known bug (`todo`) in `tests/integration/dailyEmail.test.js`, goes when the old way is removed.
 
 **User profile backfill** — any user without `notifyByEmail` set needs to open the app once for their profile document to be written.
 
@@ -140,21 +141,29 @@ Save a wish with a reminder, and send it with a **Send wish** button by WhatsApp
 
 ---
 
-## v1.6.1 — safer email sending
+## v1.6.1 — better emails, early emails and safer sending
 
-Replace the Trigger Email extension. Live by the end of February 2027: Firebase Extensions shuts down on 31 March 2027. Fix the "flying west" email bug at the same time (see Immediate items).
-
----
-
-## v1.6.2 — early emails
-
-An email 1 week or 1 month before the date, and a wish button in the morning email. Details still to be decided.
+The email has a new look, each reminder can have an early email, and the function sends straight to Brevo. How it works, and the release steps, are in `functions/README.md`. The old way, through the Trigger Email extension, stays until everybody has been moved over. That must be done by the end of February 2027: Firebase Extensions shuts down on 31 March 2027.
 
 ---
 
-## v1.6.3 — tidy-up
+## v1.6.2 — hide phone numbers and wishes
+
+Hide phone numbers and wishes from the database view. Details still to be decided.
+
+---
+
+## v1.7.0 — hide names and notes
+
+The same for names and notes. Details still to be decided.
+
+---
+
+## v1.7.1 — tidy-up
 
 Details still to be decided. See Technical debt below.
+
+**Remove the old way of sending emails**, once everybody has been on the new one for a while: see "Removing the extension" in `functions/README.md`.
 
 **10 future dates.** Save 10 future dates with each reminder instead of 5.
 
@@ -238,7 +247,8 @@ Floated but never chosen. Recorded so they aren't lost:
 - Sharing or exporting reminders
 - Reminder categories or tags
 - A full-year-at-a-glance view
-- Multiple alert lead times ("remind me 3 days before")
+- ~~Multiple alert lead times ("remind me 3 days before")~~ — one early email for each reminder, in v1.6.1
+- A wish button in the morning email
 
 ---
 

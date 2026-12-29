@@ -8,15 +8,18 @@
 // under an absent parent. This file creates that parent.
 //
 // The parent stores what Phase 2's scheduled function needs:
-//   email         — copy of the sign-in email, for display; the digest uses Firebase Auth
 //   notifyByEmail — whether the user wants it
 //   timezone      — so "today" resolves in the user's local time, not UTC
+//
+// The function keeps its own fields there too (see README). Never remove those.
+// The name and the address are not here: they come from Firebase Auth.
 //
 // Reminder data is untouched here; reminders.js still owns that.
 // ===========================================================================
 
 import { reload } from "firebase/auth";
 import {
+  deleteField,
   doc,
   getDoc,
   updateDoc,
@@ -82,8 +85,6 @@ export async function upsertUserProfile(user) {
   // First sign-in — no document. Create it, defaults included.
   if (!snap.exists()) {
     const profile = {
-      email: user.email ?? null,
-      displayName: user.displayName ?? null,
       notifyByEmail: NOTIFY_BY_EMAIL_DEFAULT,
       timezone: detectTimezone(),
       createdAt: serverTimestamp(),
@@ -93,12 +94,13 @@ export async function upsertUserProfile(user) {
     return profile;
   }
 
-  // Returning user — refresh detected fields in case the Google account,
-  // display name or location changed. notifyByEmail is deliberately absent,
-  // so the user's own choice survives.
+  // Returning user — refresh the time zone in case the location changed.
+  // notifyByEmail is deliberately absent, so the user's own choice survives.
+  // Profiles saved before v1.6.1 have a copy of the address and the name, which
+  // nothing reads, so it is removed.
   await updateDoc(ref, {
-    email: user.email ?? null,
-    displayName: user.displayName ?? null,
+    email: deleteField(),
+    displayName: deleteField(),
     timezone: detectTimezone(),
     updatedAt: serverTimestamp(),
   });

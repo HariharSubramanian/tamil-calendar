@@ -97,7 +97,7 @@ function EmailSettings() {
     <>
       <SwitchRow
         label="Email reminders"
-        description={`A single morning email listing anything happening that day, sent to ${user?.email}.`}
+        description={`One morning email with anything happening that day and the early reminders you chose, sent to ${user?.email}.`}
         checked={enabled}
         onChange={toggle}
         disabled={saving}

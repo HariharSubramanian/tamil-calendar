@@ -2,8 +2,8 @@
 
 A Tamil calendar and reminders PWA. It keeps birthdays, anniversaries, and
 **Tamil star (nakshatram) birthdays** — recalculating the Gregorian date of each
-star birthday every year — and sends a single morning email listing whatever
-falls that day. Built for personal and family use.
+star birthday every year — and sends a single morning email with whatever
+falls that day, and with the early reminders the user chose. Built for personal and family use.
 
 - **Live:** https://tamil-calendar-b4044.web.app
 - **Roadmap:** [ROADMAP.md](ROADMAP.md)
@@ -37,9 +37,9 @@ falls that day. Built for personal and family use.
 - **Saved wish** — a wish saved with a reminder is sent every year with a few taps, by
   WhatsApp or SMS, from the user's own number. The app never sends anything by itself. See
   [Saved wishes](#saved-wishes).
-- **Daily email digest** — one email at 06:00 in each user's own time zone, listing
-  that day's reminders. Email can be switched off for one reminder on its form, or for
-  the whole account in Settings. See [functions/README.md](functions/README.md).
+- **Daily email** — one email at 06:00 in each user's own time zone, with that day's
+  reminders. A reminder can also have an early email, from 1 day to 1 month before. Email
+  can be switched off for one reminder on its form, or for the whole account in Settings. See [functions/README.md](functions/README.md).
 - **Dark mode** — Automatic, Light or Dark in Settings, remembered on each device.
 - **Installable PWA** — manifest + icons; runs standalone on a phone home screen.
 - **Home page** — before signing in: today on a calendar sheet, with its Tamil date and star, and
@@ -59,7 +59,7 @@ falls that day. Built for personal and family use.
 | Icons      | `lucide-react`                                                                               |
 | Panchangam | `@ishubhamx/panchangam-js` (Sankranti + sunrise nakshatra, anchored to Chennai)              |
 | Backend    | Firebase — Auth (Google), Cloud Firestore, Hosting, Cloud Functions (v2)                     |
-| Email      | Firebase **Trigger Email** extension over Brevo SMTP                                         |
+| Email      | Brevo. The function sends straight to it (new way), or through the Firebase **Trigger Email** extension (old way); see [functions/README.md](functions/README.md) |
 | Lint       | ESLint 10 (flat config); `dist/` and `functions/` are ignored                                |
 
 See [Tests](#tests) for how the app is tested.
@@ -160,6 +160,9 @@ The screen tests also block the internet; the real Noto Sans Tamil font comes fr
 `tests/screens/font` (with its licence), because it is wider than the fallback font. Only `src/firebase/config.js` and
 `src/firebase/confirmWithGoogle.js` are swapped for test versions, and only in the test build; `tests/integration/liveBuild.test.js` checks that
 the live build contains none of it.
+
+The new way of sending emails is tested with a fake Brevo on this computer
+(`tests/support/fakeBrevo.js`). In an emulator, the function refuses to use the real one.
 
 To test the "Sign in with Google" button, `tests/screens/fakeGoogle.js` stands in for Google's
 script and window. The page and Firebase's own code are the real ones, so the errors are too.
@@ -290,11 +293,17 @@ Created on first sign-in and refreshed on every load by
 
 | Field                    | Written by      | Notes                                                                                                                                                                          |
 | ------------------------ | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `email`, `displayName`   | client          | refreshed from the Google account each load; display only — the digest reads the address from Firebase Auth                                                                    |
 | `notifyByEmail`          | client          | account-level digest switch; defaults `true`; a returning user's choice is never overwritten                                                                                   |
 | `timezone`               | client          | detected IANA zone, refreshed each load. The digest uses it to resolve "today" and the 06:00 send hour, falling back to `Asia/Kolkata` (see [functions/README.md](functions/README.md)). |
 | `lastNotified`           | digest function | `{ date, sentIds }` — the reminder IDs already mailed on the user's local today. The legacy `lastNotifiedDate` string is read once, then deleted                               |
+| `sentEmails`             | digest function | new way only: which emails were sent, or are being sent. Dates, reminder IDs, the kind, a time and a random tag; never a name or an address. Entries go 45 days after the reminder's date |
+| `checkedTo`              | digest function | new way only: the last day whose emails are finished, e.g. `"2027-01-15"`. Finds early emails that were missed                                                                  |
+| `emailStopped`           | digest function | new way only: `"unsubscribed"` after the user pressed "Unsubscribe" in an email. Removed when they switch email on again                                                       |
 | `createdAt`, `updatedAt` | client          | server timestamps                                                                                                                                                              |
+
+Profiles saved before v1.6.1 also have `email` and `displayName`. Nothing reads them, and
+they are removed at the user's next visit, or by the function on the new way. The address
+always comes from Firebase Auth.
 
 ### `users/{uid}/reminders/{id}`
 
@@ -306,6 +315,7 @@ Stores the **definition**, not a fixed date, so it recurs yearly forever.
 | `label`                   | all        | name shown in lists and the email                                                                                                         |
 | `alertMessage`            | all        | "Note to myself" on the form; auto-generated from the label if left blank; an automatic message follows a rename, one the user wrote is kept                            |
 | `emailMe`                 | all        | whether the daily email includes this reminder. Missing means on, so check `!== false`; reminders saved before v1.5.0 have no value       |
+| `earlyDays`               | all        | `1`, `3`, `7`, `14` or `30`: an email this many days before as well. Missing, `null` or anything else means off. Needs `emailMe !== false`  |
 | `occurrences`             | all        | array of up to 5 upcoming ISO dates, computed in the browser (`src/utils/buildOccurrences.js`) and stored so the digest can query by date |
 | `day`, `month`            | `dob`      | 1-based; required                                                                                                                         |
 | `year`                    | `dob`      | optional — drives "age" / "Nth anniversary"                                                                                               |
@@ -351,8 +361,9 @@ Two writes could bring data back: creating a profile at sign-in, and adding a re
 
 ### `mail/{id}` (top level)
 
-The Firebase Trigger Email extension's queue. The digest function writes
-`{ to, message: { subject, text, html } }`; the extension delivers it.
+Old way only: the Firebase Trigger Email extension's queue. The digest function writes
+`{ to, message: { subject, text, html } }`; the extension delivers it. The new way
+doesn't use it.
 
 Old copies are cleared automatically: a Firestore TTL policy deletes each email about
 30 days after its `delivery.startTime`, which the extension fills in. Brevo keeps its logs

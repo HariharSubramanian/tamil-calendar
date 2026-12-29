@@ -155,6 +155,8 @@ export const monthBox = (page) =>
 export const emailSwitch = (page, name = "Email me on the day") =>
   page.getByRole("switch", { name });
 
+export const earlyBox = (page) => page.getByLabel("Also email me early");
+
 // One reminder in the list, found by its name.
 export const card = (page, label) =>
   page

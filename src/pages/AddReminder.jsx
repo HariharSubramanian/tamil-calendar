@@ -33,6 +33,7 @@ import {
 import Button from "../components/Button";
 import ChoiceButton from "../components/ChoiceButton";
 import Choices from "../components/Choices";
+import EarlyEmail from "../components/EarlyEmail";
 import Field from "../components/Field";
 import LoadError from "../components/LoadError";
 import Page from "../components/Page";
@@ -40,6 +41,7 @@ import SwitchRow from "../components/SwitchRow";
 import WishFields from "../components/WishFields";
 import { COLORS } from "../theme/colors";
 import { formBox, formNote } from "../theme/formStyles";
+import { readEarlyDays } from "../utils/earlyEmail";
 import { readPhone, showPhone } from "../utils/phoneNumber";
 import { forgetDraft } from "../utils/wishDraft";
 import { wholeLetters } from "../utils/wishLinks";
@@ -112,6 +114,8 @@ function ReminderForm({ editId, calendarDate }) {
   const [starRepeat, setStarRepeat] = useState(DEFAULT_STAR_REPEAT);
   const [alertMessage, setAlertMessage] = useState("");
   const [emailMe, setEmailMe] = useState(true);
+  // Kept, and saved, while the switch above is off.
+  const [earlyDays, setEarlyDays] = useState(null);
   const [allEmailOff, setAllEmailOff] = useState(false);
   const [wishOn, setWishOn] = useState(false);
   // As it was typed. Kept while the switch is off, until the form is saved.
@@ -185,6 +189,7 @@ function ReminderForm({ editId, calendarDate }) {
           r.alertMessage === automaticMessage(r) ? "" : r.alertMessage || "",
         );
         setEmailMe(r.emailMe !== false); // missing means on
+        setEarlyDays(readEarlyDays(r.earlyDays));
         if (r.wish) {
           const { by, phone, text } = r.wish;
           setWishOn(true);
@@ -252,6 +257,7 @@ function ReminderForm({ editId, calendarDate }) {
     }
     payload.alertMessage = alertMessage.trim() || automaticMessage(payload);
     payload.emailMe = emailMe;
+    payload.earlyDays = earlyDays;
 
     if (wishOn) {
       const { wish: toSave, problems } = readWish(wish);
@@ -502,6 +508,17 @@ function ReminderForm({ editId, calendarDate }) {
               onChange={setEmailMe}
             />
           </div>
+          {emailMe && (
+            <EarlyEmail
+              days={earlyDays}
+              onChange={setEarlyDays}
+              reminder={
+                type === "dob"
+                  ? { type, day: Number(day), month: Number(month) }
+                  : { type, tamilMonth, tamilStar, starRepeat }
+              }
+            />
+          )}
           {allEmailOff && (
             <p style={formNote}>
               Email reminders are off in Settings, so no emails will be sent.
