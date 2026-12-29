@@ -144,8 +144,6 @@ Save a wish with a reminder, and send it with a **Send wish** button by WhatsApp
 
 Replace the Trigger Email extension. Live by the end of February 2027: Firebase Extensions shuts down on 31 March 2027. Fix the "flying west" email bug at the same time (see Immediate items).
 
-**10 future dates.** Save 10 future dates with each reminder instead of 5.
-
 ---
 
 ## v1.6.2 — early emails
@@ -157,6 +155,8 @@ An email 1 week or 1 month before the date, and a wish button in the morning ema
 ## v1.6.3 — tidy-up
 
 Details still to be decided. See Technical debt below.
+
+**10 future dates.** Save 10 future dates with each reminder instead of 5.
 
 ---
 

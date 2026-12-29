@@ -17,6 +17,12 @@ async function expectPrivacyPage(page) {
   await expect(tamil.locator("strong").last()).toHaveText("தொடர்புக்கு");
   await expect(page.getByText(/and your note to yourself\./)).toBeVisible();
   await expect(tamil.getByText(/உங்களுக்காக நீங்கள் எழுதிய குறிப்பு/)).toBeVisible();
+  await expect(
+    page.getByText(/WhatsApp or SMS\. When you open WhatsApp from here, it receives the wish and any number, even before you press Send\. Turn/),
+  ).toBeVisible();
+  await expect(
+    tamil.getByText(/அனுப்புவீர்கள்\. இங்கிருந்து WhatsApp-ஐத் திறந்தவுடன், .+ WhatsApp-க்குச் செல்லும்\. வாழ்த்தை/),
+  ).toBeVisible();
   const address = "ninaivootal.tamilcalender@gmail.com"; // spelled like this on purpose
   await expect(link(page, address)).toHaveCount(2);
   for (const one of await link(page, address).all()) {

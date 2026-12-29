@@ -38,7 +38,7 @@ test("the note to myself has its new words, and the wish starts off", async ({ p
   const note = page.getByLabel("Note to myself (optional)");
   await expect(note).toHaveAttribute("placeholder", "e.g. Order a cake");
   await expect(note).toHaveAccessibleDescription(
-    "Shown on your calendar and in your reminder email. Nobody else sees it.",
+    "Shown on your calendar and in your reminder email. It isn’t part of the wish.",
   );
   await expect(wishSwitch(page)).not.toBeChecked();
   await expect(wishSwitch(page)).toHaveAccessibleDescription(
@@ -65,13 +65,19 @@ test("a WhatsApp wish with a number", async ({ page, person }) => {
   for (const words of [
     "Leave it blank to choose a person or a group in WhatsApp each time.",
     "For another country, start with + and its code.",
-    "You will see a “Send wish” button from the day before.",
+    "Every year, a “Send wish” button shows on your calendar from the day before.",
     "If you turn this off and save, the number and wish are deleted.",
   ]) {
     await expect(page.getByText(words, { exact: true })).toBeVisible();
   }
+  // The number is shown under the box only when it differs from what is typed.
+  const number = page.getByText("+91 98765 43210", { exact: true });
+  await phoneBox(page).fill("+91 98765 43210");
+  await expect(number).toHaveCount(0);
+  await phoneBox(page).fill("+91 (0)98765 43210");
+  await expect(number).toBeVisible();
   await phoneBox(page).fill("098765-43210");
-  await expect(page.getByText("+91 98765 43210", { exact: true })).toBeVisible();
+  await expect(number).toBeVisible();
   await textBox(page).fill("  இனிய நாள்!\nAmma & Appa 🎂 ");
   await expectToFit(page);
   await save(page);
@@ -133,7 +139,7 @@ test("mistakes are explained beside their box, which gets the focus", async ({ p
   await button(page, "WhatsApp").click(); // which needs no number
   await expect(page.getByText(needed)).toHaveCount(0);
   await button(page, "SMS").click();
-  await phoneBox(page).fill("+44 7700 900123");
+  await phoneBox(page).fill("+44 (0)7700 900123");
   await expect(page.getByText("+447700900123", { exact: true })).toBeVisible();
   await save(page);
   await onList(page);
@@ -179,6 +185,7 @@ test("editing: off and on again keeps what was typed; off and saved deletes it",
   await expect(wishSwitch(page)).toBeChecked();
   await chosen(page, "SMS");
   await expect(phoneBox(page)).toHaveValue("+91 98765 43210");
+  await expect(page.getByText("+91 98765 43210", { exact: true })).toHaveCount(0);
   await expect(textBox(page)).toHaveValue("Hi Amma");
 
   await textBox(page).fill("Hello");

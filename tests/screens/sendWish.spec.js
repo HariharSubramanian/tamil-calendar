@@ -38,7 +38,7 @@ test("tomorrow, to a number", async ({ page, person }) => {
   await shows(page, "Tuesday, 12 January");
   await shows(page, TOMORROW_NOTE);
   await expect(textBox(page)).toHaveValue(TEXT);
-  await shows(page, "Changes here are only for this year.");
+  await shows(page, "Changes here are only for this time.");
   await shows(page, "Opens Appa’s chat, the number ending 0123, with your wish typed. You press Send there.");
   await shows(page, "Did you send it?");
   await shows(page, "This only marks it as done. Nothing is sent.");
@@ -194,7 +194,9 @@ test("without a connection it stays, says so, and logs no number or wish", async
   await page.context().setOffline(true);
   await yes(page).click();
   await expect(button(page, "Saving…")).toBeDisabled();
+  await expect(button(page, "✕ Close")).toBeDisabled();
   await shows(page, `Could not save. ${CONNECTION}`);
+  await expect(button(page, "✕ Close")).toBeEnabled();
   await expect(textBox(page)).toHaveValue("Secret two");
   await expect(openLink(page)).toBeVisible();
   expect((await person.saved())[0].wishDoneFor).toBeUndefined();
@@ -202,6 +204,39 @@ test("without a connection it stays, says so, and logs no number or wish", async
   await page.context().setOffline(false);
   await yes(page).click();
   await expect(page).toHaveURL("/reminders/list");
+});
+
+test("on a slow connection, Close waits until it is saved", async ({ page, person }) => {
+  await person.has(birthday("Appa", 12, 1, wish()));
+  await openList(page);
+  await wishRow(page, "Appa").getByRole("link").click();
+  let goOn;
+  await page.route(/documents:commit/, async (route) => {
+    await new Promise((resolve) => (goOn = resolve));
+    await route.continue();
+  });
+  await expect(button(page, "✕ Close")).toBeEnabled();
+  await yes(page).click();
+  await expect.poll(() => Boolean(goOn)).toBe(true);
+  await expect(button(page, "✕ Close")).toBeDisabled();
+  await expect(page).toHaveURL(/\/reminders\/wish\//);
+  goOn();
+  await expect(page).toHaveURL("/reminders/list");
+  await expect(wishRow(page, "Appa")).toContainText("Not sent yet");
+});
+
+test("an emptied wish is not kept: the saved one is there next time", async ({ page, person }) => {
+  await person.has(birthday("Appa", 12, 1, wish("Saved")));
+  await openList(page);
+  for (const blank of ["", " \n "]) {
+    await wishRow(page, "Appa").getByRole("link").click();
+    await expect(textBox(page)).toHaveValue("Saved");
+    await textBox(page).fill(blank);
+    await button(page, "✕ Close").click();
+    await expect(page).toHaveURL("/reminders/list");
+  }
+  await wishRow(page, "Appa").getByRole("link").click();
+  await expect(textBox(page)).toHaveValue("Saved");
 });
 
 test("a reminder deleted meanwhile can't be marked, and says so", async ({ page, person }) => {

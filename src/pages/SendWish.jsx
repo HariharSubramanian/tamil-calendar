@@ -47,6 +47,7 @@ function WishPage({ id, date }) {
   const today = useToday();
   const [reminder, setReminder] = useState(undefined); // null: it is gone
   const [loadFailed, setLoadFailed] = useState(false);
+  const [saving, setSaving] = useState(false);
 
   // Whether this page is still open, so it goes back only once.
   const isOpen = useRef(false);
@@ -74,6 +75,17 @@ function WishPage({ id, date }) {
     else navigate("/reminders/list", { replace: true });
   }
 
+  async function markAsSent() {
+    setSaving(true);
+    try {
+      await updateReminder(user.uid, id, { wishDoneFor: date });
+      forgetDraft(id);
+      goBack();
+    } finally {
+      setSaving(false);
+    }
+  }
+
   if (loadFailed) {
     return (
       <Page>
@@ -97,7 +109,10 @@ function WishPage({ id, date }) {
 
   return (
     <Page>
-      <Button onClick={goBack}>✕ Close</Button>
+      {/* Closing before the end would show the wish as not sent on the list. */}
+      <Button onClick={goBack} disabled={saving}>
+        ✕ Close
+      </Button>
       {reminder === undefined && <p style={formNote}>Loading…</p>}
       {problem && (
         <>
@@ -111,24 +126,20 @@ function WishPage({ id, date }) {
         <Wish
           reminder={reminder}
           due={due}
-          onSent={async () => {
-            await updateReminder(user.uid, id, { wishDoneFor: date });
-            forgetDraft(id);
-            goBack();
-          }}
+          saving={saving}
+          onSent={markAsSent}
         />
       )}
     </Page>
   );
 }
 
-function Wish({ reminder, due, onSent }) {
+function Wish({ reminder, due, saving, onSent }) {
   const { id, label, wish } = reminder;
   const { date, days, sent } = due;
   const [text, setText] = useState(
     () => readDraft(id, date, wish.text) ?? wish.text,
   );
-  const [saving, setSaving] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
 
   const isSms = wish.by === "sms";
@@ -141,15 +152,13 @@ function Wish({ reminder, due, onSent }) {
     keepDraft(id, date, wish.text, newText);
   }
 
-  async function markAsSent() {
+  async function pressSent() {
     setSaveFailed(false);
-    setSaving(true);
     try {
       await onSent();
     } catch (e) {
       console.error(e);
       setSaveFailed(true);
-      setSaving(false);
     }
   }
 
@@ -224,7 +233,7 @@ function Wish({ reminder, due, onSent }) {
               Did you send it?
             </p>
             <Button
-              onClick={markAsSent}
+              onClick={pressSent}
               disabled={saving}
               style={{ ...wide, fontSize: "15px", color: COLORS.primaryText }}
             >
@@ -269,7 +278,7 @@ function CopyRow({ text, disabled }) {
     <>
       <div className="wish-copy">
         <p style={{ ...formNote, fontSize: "14px", marginTop: 0 }}>
-          Changes here are only for this year.
+          Changes here are only for this time.
         </p>
         <Button
           onClick={copy}

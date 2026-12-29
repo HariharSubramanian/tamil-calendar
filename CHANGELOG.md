@@ -14,7 +14,7 @@ All notable changes to this project are documented here.
 
 ### Changed
 
-- "Alert Message" on the form is now called "Note to myself", and says who sees it
+- "Alert Message" on the form is now called "Note to myself", and says where it is shown
 - While wishes are waiting, phones hide the "Coming up" line on the calendar, and laptops leave those reminders out of "Coming up"
 
 ## [1.5.7] — 2026-12-28

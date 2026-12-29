@@ -25,7 +25,7 @@ const ENGLISH = {
     ],
     [
       "Wishes",
-      "If you save a wish, we keep its text and any phone number you add. We use the number only to help you send the wish. You send it yourself, by WhatsApp or SMS. Turn the wish off and save, and both are deleted. Backups can keep them for up to two weeks.",
+      "If you save a wish, we keep its text and any phone number you add. We use the number only to help you send the wish. You send it yourself, by WhatsApp or SMS. When you open WhatsApp from here, it receives the wish and any number, even before you press Send. Turn the wish off and save, and both are deleted. Backups can keep them for up to two weeks.",
     ],
     [
       "Who can see it",
@@ -55,7 +55,7 @@ const TAMIL = {
     ],
     [
       "வாழ்த்துகள்",
-      "நீங்கள் ஒரு வாழ்த்தைச் சேமித்தால், அதன் செய்தியையும் நீங்கள் சேர்க்கும் தொலைபேசி எண்ணையும் வைத்திருப்போம். வாழ்த்து அனுப்ப உங்களுக்கு உதவ மட்டுமே அந்த எண்ணைப் பயன்படுத்துவோம். WhatsApp அல்லது SMS மூலம் நீங்களே அனுப்புவீர்கள். வாழ்த்தை நிறுத்திச் சேமித்தால், இரண்டும் அழிக்கப்படும். காப்புப் பிரதிகளில் அதிகபட்சம் இரண்டு வாரங்கள் இருக்கலாம்.",
+      "நீங்கள் ஒரு வாழ்த்தைச் சேமித்தால், அதன் செய்தியையும் நீங்கள் சேர்க்கும் தொலைபேசி எண்ணையும் வைத்திருப்போம். வாழ்த்து அனுப்ப உங்களுக்கு உதவ மட்டுமே அந்த எண்ணைப் பயன்படுத்துவோம். WhatsApp அல்லது SMS மூலம் நீங்களே அனுப்புவீர்கள். இங்கிருந்து WhatsApp-ஐத் திறந்தவுடன், நீங்கள் Send அழுத்தும் முன்பே, வாழ்த்தும் நீங்கள் சேர்த்த எண்ணும் WhatsApp-க்குச் செல்லும். வாழ்த்தை நிறுத்திச் சேமித்தால், இரண்டும் அழிக்கப்படும். காப்புப் பிரதிகளில் அதிகபட்சம் இரண்டு வாரங்கள் இருக்கலாம்.",
     ],
     [
       "யார் பார்க்க முடியும்",

@@ -12,7 +12,7 @@ import SwitchRow from "./SwitchRow";
 import WishText from "./WishText";
 import { COLORS } from "../theme/colors";
 import { formBox, formNote, formProblem } from "../theme/formStyles";
-import { readPhone, showPhone } from "../utils/phoneNumber";
+import { isChanged, readPhone, showPhone } from "../utils/phoneNumber";
 
 export default function WishFields({
   on,
@@ -74,7 +74,7 @@ export default function WishFields({
                     {problems.phone}
                   </p>
                 )}
-                {phone && (
+                {phone && isChanged(phone, wish.phone) && (
                   <p
                     id={`${id}-number`}
                     style={{ ...formNote, color: COLORS.text, fontWeight: 600 }}
@@ -107,7 +107,8 @@ export default function WishFields({
             boxRef={wishBox}
           />
           <p style={formNote}>
-            You will see a “Send wish” button from the day before.
+            Every year, a “Send wish” button shows on your calendar from the day
+            before.
           </p>
           <p style={formNote}>
             If you turn this off and save, the number and wish are deleted.

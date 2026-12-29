@@ -7,12 +7,14 @@
 
 const PREFIX = "ninaivootal-wish-";
 
-// The changed wish, or null. It no longer counts for another date, or once the saved
+// The changed wish, or null. An empty one doesn't count. It no longer counts for another date, or once the saved
 // wish was changed on the form.
 export function readDraft(id, date, saved) {
   try {
     const draft = JSON.parse(sessionStorage.getItem(PREFIX + id));
-    return draft?.date === date && draft.saved === saved ? draft.text : null;
+    const counts =
+      draft?.date === date && draft.saved === saved && draft.text.trim();
+    return counts ? draft.text : null;
   } catch {
     return null;
   }

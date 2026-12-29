@@ -488,8 +488,8 @@ function ReminderForm({ editId, calendarDate }) {
                   placeholder="e.g. Order a cake"
                 />
                 <p id={`${id}-note`} style={formNote}>
-                  Shown on your calendar and in your reminder email. Nobody else
-                  sees it.
+                  Shown on your calendar and in your reminder email. It isn’t
+                  part of the wish.
                 </p>
               </>
             )}
