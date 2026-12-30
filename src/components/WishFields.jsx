@@ -2,13 +2,15 @@
 // src/components/WishFields.jsx
 // "Save a wish to send" on the form: the switch and, in the same box, how to send
 // the wish, the phone number and the text. `wish` is what was typed: { by, phone,
-// text }. AddReminder.jsx checks it and saves it.
+// text }. AddReminder.jsx checks it and saves it. `notOpen` is shown instead of the boxes
+// while a hidden wish is not open; it can still be switched off.
 // ===========================================================================
 
 import ChoiceButton from "./ChoiceButton";
 import Choices from "./Choices";
 import Field from "./Field";
 import SwitchRow from "./SwitchRow";
+import WishNotOpen from "./WishNotOpen";
 import WishText from "./WishText";
 import { COLORS } from "../theme/colors";
 import { formBox, formNote, formProblem } from "../theme/formStyles";
@@ -22,6 +24,7 @@ export default function WishFields({
   problems,
   phoneBox,
   wishBox,
+  notOpen,
 }) {
   const isSms = wish.by === "sms";
   const phone = readPhone(wish.phone);
@@ -49,7 +52,12 @@ export default function WishFields({
         checked={on}
         onChange={onSwitch}
       />
-      {on && (
+      {on && notOpen && (
+        <div style={{ padding: "0 12px 14px" }}>
+          <WishNotOpen {...notOpen} />
+        </div>
+      )}
+      {on && !notOpen && (
         <div style={{ padding: "0 12px 14px" }}>
           <Choices text="Send by">
             {byButton("whatsapp", "WhatsApp")}

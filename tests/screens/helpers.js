@@ -8,6 +8,7 @@ import {
   readDocument,
   writeDocument,
 } from "../support/emulators.js";
+import { answerWithKey, lock } from "../support/wishKeys.js";
 
 export { expect };
 export const TODAY = "2027-01-11T10:00:00+05:30"; // a Monday
@@ -33,16 +34,40 @@ async function sendFont(route) {
     body: await fontFile(isStyle ? "font.css" : url.pathname.slice(1)),
   });
 }
+// The function getMyKey, which the emulators don't have.
+const GET_MY_KEY = "https://asia-south1-demo-ninaivootal.cloudfunctions.net/getMyKey";
 let people = 0;
 
 export const test = base.extend({
+  // Answers getMyKey, with a key made by the real functions/wishKeys.js. A test can change:
+  //   hide      whether hiding is on. Off, as it is until the setting says otherwise
+  //   instead   "fail", "offline", or a promise to wait for before answering
+  // `calls` has the text of every request.
+  keys: async ({ context }, run) => {
+    const keys = { hide: false, instead: null, calls: [] };
+    await context.route(GET_MY_KEY, async (route) => {
+      const request = route.request();
+      keys.calls.push(request.postData());
+      if (keys.instead === "offline") return route.abort("internetdisconnected");
+      if (keys.instead instanceof Promise) await keys.instead;
+      const { status, body } =
+        keys.instead === "fail"
+          ? { status: 503, body: { error: { status: "UNAVAILABLE", message: "Please try again later." } } }
+          : answerWithKey(request.headers().authorization, keys.hide);
+      await route
+        .fulfill({ status, json: body, headers: { "Access-Control-Allow-Origin": "*" } })
+        .catch(() => {}); // the page has been closed
+    });
+    await run(keys);
+  },
+
   // Every request to the internet is stopped, and an unexpected one fails the
   // test.
-  page: async ({ page, context }, run) => {
+  page: async ({ page, context, keys }, run) => {
     const outside = [];
     const crashes = [];
     await context.route(
-      (url) => /^https?:$/.test(url.protocol) && !isLocal(url),
+      (url) => /^https?:$/.test(url.protocol) && !isLocal(url) && url.href !== GET_MY_KEY,
       (route) => {
         const url = new URL(route.request().url());
         if (!isExpected(url)) outside.push(url.href);
@@ -55,6 +80,7 @@ export const test = base.extend({
     await run(page);
     expect(outside, "requests to the internet").toEqual([]);
     expect(crashes, "errors in the page").toEqual([]);
+    for (const call of keys.calls) expect(call, "getMyKey is told nothing").toBe('{"data":null}');
   },
 
   // Signs in as somebody new. `saved()` and the rest look at the database.
@@ -115,6 +141,11 @@ export const star = (label, tamilMonth, tamilStar, more = {}) => ({
 export const PHONE = "+447700900123";
 export const wish = (text = "Happy birthday!", more = {}) => ({
   wish: { by: "whatsapp", phone: null, text, ...more },
+});
+// The same wish as the app saves it when hiding is on, for reminder `r0` and so on.
+export const hidden = async (uid, id, text, more) => ({
+  wish: null,
+  wishHidden: await lock(uid, id, wish(text, more).wish),
 });
 export const wishBox = (page) => page.getByRole("region", { name: "Wishes to send" });
 export const wishRow = (page, label) =>

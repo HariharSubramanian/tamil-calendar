@@ -36,6 +36,7 @@ const { connectToBrevo } = require("./brevo");
 const { keepTodayOpen, sendDirectEmails } = require("./directEmails");
 const { remindersToEmail } = require("./emailFilter");
 const { readEmailWay } = require("./emailWay");
+const { getMyKey, hideSavedWishes } = require("./wishes");
 
 admin.initializeApp();
 const db = admin.firestore();
@@ -314,3 +315,7 @@ exports.dailyDigest = onSchedule(
     }
   },
 );
+
+// Hidden wishes. They are in wishes.js, and have nothing to do with the emails.
+exports.getMyKey = getMyKey;
+exports.hideSavedWishes = hideSavedWishes;

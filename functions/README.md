@@ -1,7 +1,11 @@
-# Cloud Functions — the daily reminder email
+# Cloud Functions — the daily reminder email and hidden wishes
 
-One scheduled function, `dailyDigest`, in [`index.js`](index.js). It emails each
-opted-in user once in the morning, with the reminders of that day.
+- `dailyDigest`, in [`index.js`](index.js), emails each opted-in user once in the morning, with
+  the reminders of that day. Most of this page is about it.
+- `getMyKey` and `hideSavedWishes`, in [`wishes.js`](wishes.js), keep saved wishes and phone
+  numbers locked in the database. See [Hidden wishes](#hidden-wishes).
+
+About `dailyDigest`:
 
 - **Runtime:** Node 22 (`package.json` → `engines.node`), `firebase-functions` v2
 - **Region:** `asia-south1`
@@ -28,6 +32,226 @@ The setting `EMAIL_DIRECT_FOR` says who is on the new way ([`emailWay.js`](email
 - anything else, or an ID nobody has: nobody, and every run logs an error
 
 It is read once in each run, so nobody goes through both ways in the same run.
+
+---
+
+## Releasing v1.6.2
+
+This hides saved wishes and phone numbers. Do the steps by hand, in this order, in the
+**Command Prompt**, in the main folder of the project, on the branch `feat/hide-wishes-v1.6.2`.
+Copy one command at a time, and wait until it has finished.
+
+**Merge the pull request only at the end of step 6.** Before that, the website would ask for
+a key that nobody gives, and no wish could be saved.
+
+### 1. Practise restoring a backup
+
+Do this first, so that you know it works before anything is changed. It makes a second
+database, `restore-test`. **Never restore over the live one, which is called `(default)`.**
+
+1. List the backups. Copy the long name of the newest one: it begins with `projects/`.
+
+   ```bat
+   npx firebase-tools@16.0.1 firestore:backups:list --project tamil-calendar-b4044
+   ```
+
+2. Restore it into the second database. Put the long name in place of `BACKUP_NAME`.
+
+   ```bat
+   npx firebase-tools@16.0.1 firestore:databases:restore --database restore-test --backup BACKUP_NAME --project tamil-calendar-b4044
+   ```
+
+3. It can take a while. In the Firebase console, open Firestore and choose `restore-test` at the
+   top. Check that your own reminders are there.
+4. Delete the second database, because it has everybody's data in it. Check that the question
+   says `restore-test`, and only then answer Yes.
+
+   ```bat
+   npx firebase-tools@16.0.1 firestore:databases:delete restore-test --project tamil-calendar-b4044
+   ```
+
+### 2. Make the master key, once
+
+This makes the key and puts it straight into Google's Secret Manager. It is not shown.
+
+```bat
+node -e "process.stdout.write(require('crypto').randomBytes(32).toString('base64'))" | npx firebase-tools@16.0.1 functions:secrets:set WISH_MASTER_KEY --data-file - --project tamil-calendar-b4044
+```
+
+It worked if it says "Created a new secret version". **From then on, never run this command
+again.** If it stopped with an error before that line, nothing was saved, and you can repeat it.
+
+### 3. Write down the second copy
+
+1. Show the key, once:
+
+   ```bat
+   npx firebase-tools@16.0.1 functions:secrets:access WISH_MASTER_KEY --project tamil-calendar-b4044
+   ```
+
+2. Save it in your password manager, and write it on paper too. It has 44 characters and ends
+   with `=`. Capital and small letters are different. Never put it in a file of the project, an
+   email or a chat.
+3. Close the window, because the key is still shown in it. Open a new one for the next step.
+
+### 4. Check the second copy
+
+1. Start the small script:
+
+   ```bat
+   node functions/checkWishKey.js
+   ```
+
+2. Paste or type the key **from your password manager**, not from the first window, and press
+   Enter. Nothing shows while you type.
+3. It prints `Check code:` and 16 letters and numbers. Write the code down. It isn't secret: the
+   key can't be worked out from it.
+4. Run the script again and type the key **from the paper**. The code must be the same.
+
+### 5. Write the settings
+
+1. Open the file. Git ignores it.
+
+   ```bat
+   notepad functions\.env.tamil-calendar-b4044
+   ```
+
+2. It must have these three lines. Keep the first one as it is, and put your check code after
+   the `=` of the second. Leave the third one empty: nobody's wishes are hidden yet.
+
+   ```
+   EMAIL_DIRECT_FOR=all
+   WISH_KEY_CHECK=
+   HIDE_WISHES_FOR=
+   ```
+
+3. Save the file and close it.
+
+### 6. Deploy both functions, check them, then merge
+
+1. Install what the functions need:
+
+   ```bat
+   npm ci --prefix functions
+   ```
+
+2. Deploy both functions, **always both together**, because each one keeps the setting it was
+   deployed with:
+
+   ```bat
+   npx firebase-tools@16.0.1 deploy --only functions:getMyKey,functions:hideSavedWishes --project tamil-calendar-b4044
+   ```
+
+3. In the Google Cloud console, open Cloud Scheduler, find the job with `hideSavedWishes` in its
+   name, open the menu at the end of its row and choose "Force run".
+4. Look at the log of `hideSavedWishes` in the Firebase console (Functions → the three dots →
+   View logs).
+   - Right: "Nothing to do: no wishes are being hidden".
+   - Wrong: "The wish key is not the right one". The code in step 5 is not the code of the key.
+     Do steps 4, 5 and 6 again. Don't merge.
+5. Merge the pull request. The website can now open both kinds of wishes. Check that a wish
+   can still be changed and saved.
+
+### 7. Hide the wishes: first yours, then everyone's
+
+1. Go to the main branch:
+
+   ```bat
+   git switch main
+   ```
+
+2. Get the newest version:
+
+   ```bat
+   git pull
+   ```
+
+3. Copy your user ID from the Firebase console (Authentication → Users). Open the settings file
+   as in step 5 and put the ID after `HIDE_WISHES_FOR=`.
+4. Deploy both functions, with the same command as in step 6.
+5. Run the job once, as in step 6. The log must say "Wishes finished", with `failed: 0`.
+6. In Firestore, look at one of your reminders with a wish: `wish` is `null`, and `wishHidden`
+   has only locked text.
+7. In the app, on the laptop and on the phone: open the calendar and the Reminders page, open a
+   wish to send, change a wish, add one and switch one off.
+8. About a week later, change the line to `HIDE_WISHES_FOR=all`, deploy both, run the job once
+   and look at the log again.
+
+Backups made before that still have the readable wishes, until they are deleted by themselves:
+after 7 days, and the Sunday ones after 14.
+
+### 8. The way back
+
+**An older website can't open hidden wishes.** So first make all of them readable again:
+
+1. Change the line to `HIDE_WISHES_FOR=undo` and deploy both functions.
+2. Run the job once from Cloud Scheduler.
+3. Run it again. The log must say `changed: 0` and `failed: 0`. If it doesn't, stop here.
+4. Only then may an older website go live. `undo` stays deployed for as long as it is live.
+
+If only `getMyKey` is broken, hidden wishes can't be opened, and no wish can be saved, until it
+works again. Everything else goes on: other reminders, other changes and the emails.
+
+---
+
+## Hidden wishes
+
+**What it does.** Whoever looks at the database sees locked text in place of a wish and its
+number. Names, notes and dates stay readable. **What it doesn't do:** the owner of the project
+has the master key, and could still unlock a wish on purpose. Never write that nobody can read
+them.
+
+| File | What it does |
+| --- | --- |
+| [`wishes.js`](wishes.js) | the two functions, `getMyKey` and `hideSavedWishes` |
+| [`wishKeys.js`](wishKeys.js) | makes each user's key from the master key. Never change it: saved wishes depend on it |
+| [`wishLock.js`](wishLock.js) | locks and opens a wish: a copy of `src/utils/wishLock.js` |
+| [`hideFor.js`](hideFor.js) | reads the setting `HIDE_WISHES_FOR` |
+| [`checkWishKey.js`](checkWishKey.js) | run by hand: prints the check code of a key |
+
+- **`getMyKey`** gives a signed-in user their own key, and says whether hiding is on for them. It
+  never receives a wish. The website locks and opens wishes itself.
+- **`hideSavedWishes`** runs every day at 03:30 Indian time. It hides wishes that are still
+  readable, each in its own transaction, and changes no other field. It starts no new reminder
+  after 480 seconds; the next day goes on. A wish in an unknown form is left alone, with an error.
+
+The setting `HIDE_WISHES_FOR`:
+
+- empty: nobody
+- one user ID: only that user
+- `all`: everyone
+- `undo`: nobody, and the daily job makes hidden wishes readable again
+- anything else: nobody, and an error in the log
+
+Both functions first check that the master key fits `WISH_KEY_CHECK`. If it doesn't, they log
+**"The wish key is not the right one"** and change nothing.
+
+### Never lose the master key
+
+**Without it, hidden wishes are lost for ever.** Once a wish is hidden:
+
+- Never set `WISH_MASTER_KEY` again, and never delete or destroy a version of it.
+- Never run `functions:secrets:prune` or `functions:secrets:destroy`. They can destroy it.
+- If a command asks to "re-deploy the functions and destroy the stale versions", answer **No**.
+- Keep both copies, in the password manager and on paper.
+
+### Good to know
+
+- **Every deploy of functions needs the key and all three lines** of
+  `functions/.env.tamil-calendar-b4044`, also a deploy of only `dailyDigest`, because Firebase
+  checks the settings of the whole folder.
+- **If somebody asks to have their number removed**, it can no longer be found by searching the
+  database. Ask who saved it, or use `undo` first.
+- **Known limit:** if somebody switches a wish off on a page that has been open since before
+  v1.6.2, the hidden wish can show again. Switching it off again in the new version removes it.
+- **Logs** have user IDs, reminder IDs and counts only. Never log a wish, a number, a name, a key,
+  or an error's own text.
+
+### Tests
+
+`npm test` checks the keys, the lock and the setting (`tests/wishLock.test.js`).
+`npm run test:integration` runs both real functions against the emulators, with made-up keys, and
+stops the job at every step (`tests/integration/wishes.test.js`).
 
 ---
 
@@ -347,17 +571,23 @@ but needs one Cloud Scheduler job per zone.
 `.github/workflows/deploy.yml` deploys Firebase Hosting only and does not look at
 `functions/`.
 
-Functions are deployed **manually**, only the one function, as in "Releasing v1.6.1"
-above:
+Functions are deployed **manually**, each by its name. The emails:
 
 ```bash
 npx firebase-tools@16.0.1 deploy --only functions:dailyDigest --project tamil-calendar-b4044
 ```
 
-A deploy needs the secrets `BREVO_CLIENT_ID` and `BREVO_CLIENT_SECRET`, and a value for `EMAIL_DIRECT_FOR` in
-`functions/.env.tamil-calendar-b4044`. Without the value it asks for one. **On another
-computer that file is missing**: copy the current value first, or everybody could go back to
-the old way.
+And the hidden wishes, always both together:
+
+```bash
+npx firebase-tools@16.0.1 deploy --only functions:getMyKey,functions:hideSavedWishes --project tamil-calendar-b4044
+```
+
+Every deploy, also of only one function, needs the secrets `BREVO_CLIENT_ID`,
+`BREVO_CLIENT_SECRET` and `WISH_MASTER_KEY`, and the lines `EMAIL_DIRECT_FOR`,
+`WISH_KEY_CHECK` and `HIDE_WISHES_FOR` in `functions/.env.tamil-calendar-b4044`. Without a line it
+asks for its value. **On another computer that file is missing**: copy the current values
+first, or everybody could go back to the old way of sending, and wishes could be saved readable.
 
 `firebase deploy` reads the `functions/` folder **on disk**, not git. Uncommitted
 or since-deleted code can be live and stay live, and the deployed set only
@@ -395,10 +625,10 @@ because deletion cannot proceed in non-interactive mode"_ while the paused
 non-interactive.
 
 Naming a single function has a tradeoff: a scoped deploy only touches the
-function it names, so any future second function must be added to the workflow by
+function it names, so `getMyKey` and `hideSavedWishes` must be added to the workflow by
 hand, and this repo is not a full source of truth for the deployed function set
 until the orphan is deleted. The job will also
-need `EMAIL_DIRECT_FOR`, because the file with it is not in git. Full roadmap context
+need the three settings, because the file with them is not in git. Full roadmap context
 in [`../ROADMAP.md`](../ROADMAP.md).
 
 ---

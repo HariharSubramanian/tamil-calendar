@@ -2,6 +2,19 @@
 
 All notable changes to this project are documented here.
 
+## [1.6.2] — not released yet
+
+### Changed
+
+- Saved wishes and their phone numbers can be stored locked, so that looking in the database shows only locked text. This is switched on step by step, first for one user and then for everyone. Until then, wishes are saved as before. Names, notes and dates stay readable
+- Saving a new or changed wish needs one more answer from the server. If it doesn't come, nothing is saved, the form says so, and everything typed stays
+- A change to another part of a reminder no longer saves its wish again. So a form that was open for a long time can't bring an older wish back
+
+### Added
+
+- A daily job that hides wishes saved before, and can make all of them readable again
+- `functions/checkWishKey.js`, to check the second copy of the master key without showing it
+
 ## [1.6.1] — 2026-12-30
 
 ### Added

@@ -7,6 +7,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { build } from "vite";
 import { DEMO_PROJECT } from "../support/demoProject.js";
+import { FAKE_MASTER } from "../support/wishKeys.js";
+import { APP_PORT } from "../try/person.js";
 
 const TEST_ONLY = [
   DEMO_PROJECT,
@@ -16,6 +18,8 @@ const TEST_ONLY = [
   "127.0.0.1", // both emulators
 ];
 const TRY_ONLY = ["sample-user"]; // of "npm run try"
+// And where its stand-in for getMyKey answers.
+const STAND_IN = new RegExp(`127\\.0\\.0\\.1["'\`],\\s*${APP_PORT}\\b`);
 
 const SWAPPED = [
   "/src/firebase/config.js",
@@ -59,6 +63,12 @@ describe("the live build", () => {
       assert.ok(!code.includes(text), text);
     }
     assert.deepEqual(files.filter((file) => file.includes("/tests/")), []);
+    // The wish key comes only from the real function.
+    assert.doesNotMatch(code, STAND_IN);
+    assert.ok(!code.includes(FAKE_MASTER));
+    assert.ok(!code.includes("WISH_MASTER_KEY"));
+    assert.ok(code.includes("getMyKey") && code.includes("asia-south1"));
+    assert.ok(!files.some((file) => file.includes("/functions/wish")));
     for (const file of SWAPPED) assert.ok(files.some((f) => f.endsWith(file)));
   });
 
@@ -67,6 +77,7 @@ describe("the live build", () => {
     for (const text of [...TEST_ONLY, ...TRY_ONLY]) {
       assert.ok(code.includes(text), text);
     }
+    assert.match(code, STAND_IN);
     assert.ok(files.some((file) => file.includes("/tests/try/")));
     for (const file of SWAPPED) assert.ok(!files.some((f) => f.endsWith(file)));
   });

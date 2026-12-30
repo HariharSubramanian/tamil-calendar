@@ -16,9 +16,11 @@ import {
 import { Check, Copy, ExternalLink } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
 import { getReminder, updateReminder } from "../firebase/reminders";
+import { useOpenedWish } from "../hooks/useOpenedWish";
 import { useToday } from "../hooks/useToday";
 import { dateWithoutYear } from "../utils/fullDate";
 import { parseIso } from "../utils/reminderDates";
+import { hasWish, wishToOpen } from "../utils/savedWish";
 import { occasionName, whenItIs, wishDue } from "../utils/wishDates";
 import { forgetDraft, keepDraft, readDraft } from "../utils/wishDraft";
 import { deviceKind, smsLink, whatsAppLink } from "../utils/wishLinks";
@@ -26,6 +28,7 @@ import Button from "../components/Button";
 import LoadError from "../components/LoadError";
 import Note from "../components/Note";
 import Page from "../components/Page";
+import WishNotOpen from "../components/WishNotOpen";
 import WishText from "../components/WishText";
 import { COLORS } from "../theme/colors";
 import { formNote, formProblem } from "../theme/formStyles";
@@ -86,6 +89,19 @@ function WishPage({ id, date }) {
     }
   }
 
+  const due = reminder && wishDue(reminder, today);
+  let problem = "";
+  if (reminder === null) problem = "This reminder no longer exists.";
+  else if (reminder && !hasWish(reminder)) {
+    problem = "This reminder has no wish to send.";
+  } else if (reminder && due?.date !== date) {
+    problem =
+      "This wish can’t be sent now. You can send it from the day before until 3 days after the date.";
+  }
+  const canSend = Boolean(due && !problem);
+  const opened = useOpenedWish(user.uid, id, canSend ? wishToOpen(reminder) : null);
+  const wish = canSend ? reminder.wish || opened.wish : null;
+
   if (loadFailed) {
     return (
       <Page>
@@ -95,16 +111,6 @@ function WishPage({ id, date }) {
         />
       </Page>
     );
-  }
-
-  const due = reminder && wishDue(reminder, today);
-  let problem = "";
-  if (reminder === null) problem = "This reminder no longer exists.";
-  else if (reminder && !reminder.wish) {
-    problem = "This reminder has no wish to send.";
-  } else if (reminder && due?.date !== date) {
-    problem =
-      "This wish can’t be sent now. You can send it from the day before until 3 days after the date.";
   }
 
   return (
@@ -122,9 +128,15 @@ function WishPage({ id, date }) {
           </Button>
         </>
       )}
-      {due && !problem && (
+      {canSend && !wish && (
+        <div style={{ marginTop: "16px" }}>
+          <WishNotOpen failed={opened.failed} onTryAgain={opened.tryAgain} />
+        </div>
+      )}
+      {wish && (
         <Wish
           reminder={reminder}
+          wish={wish}
           due={due}
           saving={saving}
           onSent={markAsSent}
@@ -134,8 +146,9 @@ function WishPage({ id, date }) {
   );
 }
 
-function Wish({ reminder, due, saving, onSent }) {
-  const { id, label, wish } = reminder;
+// `wish` is the readable wish, also when it is saved hidden: drafts are compared with it.
+function Wish({ reminder, wish, due, saving, onSent }) {
+  const { id, label } = reminder;
   const { date, days, sent } = due;
   const [text, setText] = useState(
     () => readDraft(id, date, wish.text) ?? wish.text,

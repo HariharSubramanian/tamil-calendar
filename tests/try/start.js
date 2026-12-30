@@ -9,8 +9,8 @@ import {
   DEMO_PROJECT,
   FIRESTORE_PORT,
 } from "../support/demoProject.js";
+import { APP_PORT } from "./person.js";
 
-const APP_PORT = 4173; // in tests/screens/vite.config.js
 const PORTS = [AUTH_PORT, FIRESTORE_PORT, APP_PORT];
 const WAIT_MS = 15_000; // for the emulators to stop by themselves
 const isWindows = process.platform === "win32";
