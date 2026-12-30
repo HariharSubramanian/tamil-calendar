@@ -38,16 +38,33 @@ It is read once in each run, so nobody goes through both ways in the same run.
 ## Releasing v1.6.2
 
 This hides saved wishes and phone numbers. Do the steps by hand, in this order, in the
-**Command Prompt**, in the main folder of the project, on the branch `feat/hide-wishes-v1.6.2`.
-Copy one command at a time, and wait until it has finished.
+**Command Prompt**. Copy one command at a time, and wait until it has finished.
+
+**Start here, also every time you open a new window.** Go to the folder of the project:
+
+```bat
+cd /d D:\tamil-calendar-repo\tamil-calendar
+```
+
+For steps 1 to 6, go to the branch and get its newest version:
+
+```bat
+git switch feat/hide-wishes-v1.6.2
+```
+
+```bat
+git pull
+```
 
 **Merge the pull request only at the end of step 6.** Before that, the website would ask for
 a key that nobody gives, and no wish could be saved.
 
 ### 1. Practise restoring a backup
 
-Do this first, so that you know it works before anything is changed. It makes a second
-database, `restore-test`. **Never restore over the live one, which is called `(default)`.**
+**Done on 30 December 2026, and it worked.** So go on with step 2. This is how it is done:
+
+It shows that a backup works before anything is changed. It makes a second database, `restore-test`.
+**Never restore over the live one, which is called `(default)`.**
 
 1. List the backups. Copy the long name of the newest one: it begins with `projects/`.
 
@@ -78,8 +95,13 @@ This makes the key and puts it straight into Google's Secret Manager. It is not 
 node -e "process.stdout.write(require('crypto').randomBytes(32).toString('base64'))" | npx firebase-tools@16.0.1 functions:secrets:set WISH_MASTER_KEY --data-file - --project tamil-calendar-b4044
 ```
 
-It worked if it says "Created a new secret version". **From then on, never run this command
-again.** If it stopped with an error before that line, nothing was saved, and you can repeat it.
+It worked if it says "Created a new secret version". If it stopped with an error before that
+line, nothing was saved, and you can repeat it.
+
+**Until the first wish is hidden, in step 7, nothing depends on the key.** So if it is lost or
+wrong before that, it is safe to start again here: run this command again, which makes a new key,
+and redo steps 3 to 6. **From the deploy in step 7 on, never run this command again.** To repair
+the key after that, see [Putting the key back](#putting-the-key-back).
 
 ### 3. Write down the second copy
 
@@ -92,7 +114,8 @@ again.** If it stopped with an error before that line, nothing was saved, and yo
 2. Save it in your password manager, and write it on paper too. It has 44 characters and ends
    with `=`. Capital and small letters are different. Never put it in a file of the project, an
    email or a chat.
-3. Close the window, because the key is still shown in it. Open a new one for the next step.
+3. Close the window, because the key is still shown in it. Open a new one for the next step, and
+   go to the folder of the project again.
 
 ### 4. Check the second copy
 
@@ -107,6 +130,8 @@ again.** If it stopped with an error before that line, nothing was saved, and yo
 3. It prints `Check code:` and 16 letters and numbers. Write the code down. It isn't secret: the
    key can't be worked out from it.
 4. Run the script again and type the key **from the paper**. The code must be the same.
+5. If the two codes are different, one copy is wrong. Show the key again, as in step 3, compare
+   both copies with it and correct the wrong one. Then do step 4 again.
 
 ### 5. Write the settings
 
@@ -149,8 +174,20 @@ again.** If it stopped with an error before that line, nothing was saved, and yo
    - Right: "Nothing to do: no wishes are being hidden".
    - Wrong: "The wish key is not the right one". The code in step 5 is not the code of the key.
      Do steps 4, 5 and 6 again. Don't merge.
-5. Merge the pull request. The website can now open both kinds of wishes. Check that a wish
-   can still be changed and saved.
+5. Test that the website can reach `getMyKey`:
+
+   ```bat
+   curl -X POST -H "Content-Type: application/json" -d "{\"data\":null}" https://asia-south1-tamil-calendar-b4044.cloudfunctions.net/getMyKey
+   ```
+
+   - Right: the answer has "Please sign in."
+   - Wrong key or wrong check code: "Please try again later." Do steps 4, 5 and 6 again.
+   - With any other answer, don't merge.
+6. Merge the pull request. It is a draft, so press "Ready for review" first.
+7. In GitHub, open Actions and wait for the green tick on "Deploy to Firebase".
+8. Reload the app, and change the wish of one of your own test reminders. In Firestore that
+   reminder must now have the field `wishHidden`, with `null`. That proves the new website is
+   live. The website can now open both kinds of wishes.
 
 ### 7. Hide the wishes: first yours, then everyone's
 
@@ -169,13 +206,23 @@ again.** If it stopped with an error before that line, nothing was saved, and yo
 3. Copy your user ID from the Firebase console (Authentication → Users). Open the settings file
    as in step 5 and put the ID after `HIDE_WISHES_FOR=`.
 4. Deploy both functions, with the same command as in step 6.
-5. Run the job once, as in step 6. The log must say "Wishes finished", with `failed: 0`.
+5. Run the job once, as in step 6. The log must say "Wishes finished", with `failed: 0`. If you
+   have a wish that is still readable, `changed` must be 1 or more in this first run.
+   `changed: 0` can mean that the user ID is wrong.
 6. In Firestore, look at one of your reminders with a wish: `wish` is `null`, and `wishHidden`
    has only locked text.
 7. In the app, on the laptop and on the phone: open the calendar and the Reminders page, open a
    wish to send, change a wish, add one and switch one off.
-8. About a week later, change the line to `HIDE_WISHES_FOR=all`, deploy both, run the job once
-   and look at the log again.
+8. Wait about a week. Before you go on, ask users to close the app fully and open it again. Pages
+   left open since before v1.6.2 don't show hidden wishes in "Wishes to send", until they are
+   loaded again. Nothing is lost by that. But a new wish written for the same reminder on such a
+   page takes the place of the hidden one.
+9. Change the line to `HIDE_WISHES_FOR=all`, deploy both, run the job once and look at the log
+   again: "Wishes finished", with `failed: 0`.
+
+   This is the first run over all users on the real database. If the log says "The reminders could
+   not be read", stop there and find out why. No wish is lost. With 300 reminders or fewer, nothing
+   was changed. With more, some wishes may already be hidden, and the app can open them.
 
 Backups made before that still have the readable wishes, until they are deleted by themselves:
 after 7 days, and the Sunday ones after 14.
@@ -230,10 +277,38 @@ Both functions first check that the master key fits `WISH_KEY_CHECK`. If it does
 
 **Without it, hidden wishes are lost for ever.** Once a wish is hidden:
 
-- Never set `WISH_MASTER_KEY` again, and never delete or destroy a version of it.
+- Never make a new key. Set `WISH_MASTER_KEY` again only to put the same key back, as below.
+- Never delete `WISH_MASTER_KEY`, and never delete or destroy a version of it.
 - Never run `functions:secrets:prune` or `functions:secrets:destroy`. They can destroy it.
-- If a command asks to "re-deploy the functions and destroy the stale versions", answer **No**.
+- If a command asks to "re-deploy the functions and destroy the stale versions", type `n` and
+  press Enter. Don't just press Enter: that means **Yes**.
+- If a deploy asks for the value of `WISH_MASTER_KEY`, press Ctrl+C. The key is missing in Secret
+  Manager. Put it back first.
 - Keep both copies, in the password manager and on paper.
+
+### Putting the key back
+
+Only if the newest version in Secret Manager is wrong, or the secret is gone. Use the **same** key,
+from your second copy. Never make a new one.
+
+1. Check your copy first, as in step 4 of the release. The code must be the one after
+   `WISH_KEY_CHECK=` in `functions/.env.tamil-calendar-b4044`. If it isn't, try the other copy.
+   Leave the code in the file as it is.
+2. Run this, and paste the key when it asks. Nothing shows while you paste.
+
+   ```bat
+   npx firebase-tools@16.0.1 functions:secrets:set WISH_MASTER_KEY --project tamil-calendar-b4044
+   ```
+
+3. If it asks about the stale versions, type `n` and press Enter.
+4. Deploy both functions:
+
+   ```bat
+   npx firebase-tools@16.0.1 deploy --only functions:getMyKey,functions:hideSavedWishes --project tamil-calendar-b4044
+   ```
+
+5. Run the job once from Cloud Scheduler and look at the log of `hideSavedWishes`. The key is right
+   if "The wish key is not the right one" is **not** there.
 
 ### Good to know
 

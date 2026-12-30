@@ -381,6 +381,32 @@ test("a wish switched off, whose answer got lost, can be switched on again", asy
   expect((await person.saved())[0]).toMatchObject(fields);
 });
 
+for (const hide of [true, false]) {
+  test(`a new wish whose answer got lost can be switched off again (hiding ${hide ? "on" : "off"})`, async ({ page, person, keys }) => {
+    keys.hide = hide;
+    await person.has(birthday("Amma", 11, 1));
+    await openForm(page);
+    await wishSwitch(page).click();
+    await button(page, "SMS").click();
+    await phoneBox(page).fill(PHONE);
+    await textBox(page).fill(TEXT);
+    await page.route(/documents:commit/, async (route) => {
+      await route.fetch();
+      await route.abort();
+    });
+    await update(page);
+    await shows(page, `Could not save. ${CONNECTION}`);
+    // It did arrive.
+    if (hide) await expectHidden(person, SMS_WISH);
+    else expect((await person.saved())[0]).toMatchObject({ wish: SMS_WISH, wishHidden: null });
+    await page.unroute(/documents:commit/);
+    await wishSwitch(page).click();
+    await update(page);
+    await onList(page);
+    expect((await person.saved())[0]).toMatchObject({ wish: null, wishHidden: null });
+  });
+}
+
 test("after 15 seconds without an answer it gives up, and a late answer changes nothing", async ({ page, person, keys }) => {
   await person.has(birthday("Amma", 11, 1, await hidden(person.uid, "r0", TEXT)));
   const { until, goOn } = wait();

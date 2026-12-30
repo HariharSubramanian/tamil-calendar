@@ -294,7 +294,7 @@ function ReminderForm({ editId, calendarDate }) {
       // Switched off, not saved, and on again, without ever being open.
       payload.wish = null;
       payload.wishHidden = saved.wishHidden;
-    } else if (!wishOn && (hadWish || !editId)) {
+    } else if (!wishOn && (hadWish || !editId || triedWish.current)) {
       payload.wish = null; // these delete the number and the text
       payload.wishHidden = null;
       if (hadWish) payload.wishDoneFor = null;
