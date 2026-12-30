@@ -15,7 +15,12 @@ async function expectPrivacyPage(page) {
   await expect(tamil.locator("p")).toHaveCount(6);
   await expect(tamil.locator("strong").nth(2)).toHaveText("வாழ்த்துகள்");
   await expect(tamil.locator("strong").last()).toHaveText("தொடர்புக்கு");
-  await expect(page.getByText(/and your note to yourself\./)).toBeVisible();
+  await expect(page.getByText(/and a record of which emails were sent\.$/)).toBeVisible();
+  await expect(tamil.getByText(/என்ற பதிவையும் வைத்திருப்போம்\.$/)).toBeVisible();
+  await expect(
+    page.getByText(/name, its date, .+ the age if you saved the year, and your note to yourself\. They come on the day, and earlier if you choose\. .+ keeps its own record of them\./),
+  ).toBeVisible();
+  await expect(tamil.getByText(/சேமித்திருந்தால் வயது, .+ முன்கூட்டியும் வரும்\. .+ அதன் பதிவையும்/)).toBeVisible();
   await expect(tamil.getByText(/உங்களுக்காக நீங்கள் எழுதிய குறிப்பு/)).toBeVisible();
   await expect(
     page.getByText(/WhatsApp or SMS\. When you open WhatsApp from here, it receives the wish and any number, even before you press Send\. Turn/),

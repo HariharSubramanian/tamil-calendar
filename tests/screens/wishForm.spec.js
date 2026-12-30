@@ -5,6 +5,7 @@ import {
   button,
   card,
   dayBox,
+  earlyBox,
   emailSwitch,
   expect,
   expectToFit,
@@ -258,6 +259,8 @@ test("the switch and the choices work from the keyboard", async ({ page, person 
   expect(person.uid).toBeTruthy();
   await openForm(page);
   await emailSwitch(page).focus();
+  await page.keyboard.press("Tab");
+  await expect(earlyBox(page)).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(wishSwitch(page)).toBeFocused();
   await page.keyboard.press("Space");

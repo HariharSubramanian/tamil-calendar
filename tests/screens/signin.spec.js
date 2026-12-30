@@ -116,9 +116,10 @@ test("any other error has a plain message, and the real one is in the console", 
 test("signing in opens the calendar and creates the profile", async ({ page, person }) => {
   await expect(page).toHaveURL("/calendar");
   await expectSignedInAs(page, person);
-  expect(await person.profile()).toMatchObject({
-    email: person.email,
-    displayName: "Meena",
+  const profile = await person.profile();
+  expect(profile).not.toHaveProperty("email");
+  expect(profile).not.toHaveProperty("displayName");
+  expect(profile).toMatchObject({
     notifyByEmail: true,
     // Browsers use either name for Indian time.
     timezone: expect.stringMatching(/^Asia\/(Kolkata|Calcutta)$/),

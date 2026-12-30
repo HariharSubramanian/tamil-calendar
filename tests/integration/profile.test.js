@@ -20,32 +20,36 @@ describe("user profile", () => {
     await upsertUserProfile(user);
     const { createdAt, updatedAt, ...profile } = await stored();
     assert.deepEqual(profile, {
-      email: user.email,
-      displayName: "Meena",
       notifyByEmail: true,
       timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     });
     assert.ok(Date.parse(createdAt) && Date.parse(updatedAt));
   });
 
-  test("signing in again keeps email off and refreshes the time zone", async () => {
+  test("signing in again keeps email off, refreshes the time zone and removes the old copies", async () => {
     await writeDocument(`users/${user.uid}`, {
       email: "old@example.com",
       displayName: "Old name",
       notifyByEmail: false,
       timezone: "America/New_York",
       lastNotifiedDate: "2026-09-05",
+      sentEmails: { "2026-09-05_r1_day": { state: "sent", at: 1 } },
+      checkedTo: "2026-09-05",
+      emailStopped: "unsubscribed",
     });
     await upsertUserProfile(user);
     const profile = await stored();
     assert.equal(profile.notifyByEmail, false);
-    assert.equal(profile.email, user.email);
-    assert.equal(profile.displayName, "Meena");
+    assert.ok(!("email" in profile) && !("displayName" in profile));
     assert.equal(
       profile.timezone,
       Intl.DateTimeFormat().resolvedOptions().timeZone,
     );
+    // The function's own fields stay.
     assert.equal(profile.lastNotifiedDate, "2026-09-05");
+    assert.deepEqual(profile.sentEmails, { "2026-09-05_r1_day": { state: "sent", at: 1 } });
+    assert.equal(profile.checkedTo, "2026-09-05");
+    assert.equal(profile.emailStopped, "unsubscribed");
   });
 
   test("nobody signed in means nothing is saved", async () => {

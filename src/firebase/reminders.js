@@ -6,6 +6,7 @@
 //   tamil: { type:'tamil', label, tamilMonth, tamilStar, starRepeat, alertMessage }
 //          starRepeat: 'first' | 'second' | 'both' (missing = 'second')
 //   both:  { emailMe: true | false } (missing = true, so test `!== false`)
+//          earlyDays: null | 1 | 3 | 7 | 14 | 30, for an early email too (missing = null)
 //          wish: null | { by: 'whatsapp' | 'sms', phone: '+919876543210' | null, text }
 //                (missing = null). Always replace it whole.
 //          wishDoneFor: null | '2027-10-09', the date whose wish was marked as sent

@@ -2,6 +2,29 @@
 
 All notable changes to this project are documented here.
 
+## [1.6.1] — 2026-12-30
+
+### Added
+
+- "Also email me early" on the form: 1 day, 3 days, 1 week, 2 weeks or 1 month before the date, with the date of the next early email. It starts at Off, also for reminders already saved
+- A new look for the reminder email: the day and the date, the event, the age or the years, the Tamil month and star in Tamil, your own note, and a button that opens the app
+- The subject says what it is, such as "Today: Amma's birthday" or "In 1 week: Appa's birthday"
+- An email that could not be sent is tried again every hour, and an early one for up to 3 days
+- Pressing "Unsubscribe" in an email switches "Email reminders" off in Settings. Switching it on again works
+
+### Changed
+
+- The daily email function can send straight to Brevo, without the Firebase Trigger Email extension. It uses no fixed API key: every run gets a new pass from Brevo, which lasts about an hour and is only for the app's own emails. Users are moved over step by step; until then their emails, and the look of them, stay as they were
+- The privacy page says when emails come, what is in them, and what is recorded about them
+
+### Fixed
+
+- After flying west, a day that comes round again is not emailed twice (for users on the new way)
+
+### Removed
+
+- The copy of the name and email address in each profile. Nothing read it
+
 ## [1.6.0] — 2026-12-29
 
 ### Added

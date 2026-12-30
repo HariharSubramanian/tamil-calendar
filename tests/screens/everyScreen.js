@@ -6,6 +6,7 @@ import {
   button,
   dateBox,
   deleteButton,
+  earlyBox,
   emailSwitch,
   expect,
   field,
@@ -293,6 +294,16 @@ export const SCREENS = [
       await openForm(page);
       await button(page, "Tamil (Star) Birthday").click();
       await field(page, "Name / Label").fill("Paati");
+    },
+  },
+  {
+    name: "form-early",
+    has: [],
+    async open(page) {
+      await openForm(page);
+      await field(page, "Day (required)").fill("12");
+      await earlyBox(page).selectOption("1 week before");
+      await text(page, /^It’s too late for an early email this time/);
     },
   },
   {

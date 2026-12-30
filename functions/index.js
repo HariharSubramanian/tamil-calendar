@@ -11,6 +11,10 @@
 // Email extension watches `mail` and sends via Brevo SMTP — nothing here talks
 // to SMTP.
 //
+// That is the OLD way. The NEW way, in directEmails.js, sends straight to Brevo
+// and has early emails too. The setting EMAIL_DIRECT_FOR decides who is on it
+// (see emailWay.js), and each user goes through exactly one of the two.
+//
 // Why hourly, not a single 06:00 run:
 //   - "today" and "06:00" are resolved in each user's stored timezone
 //     (users/{uid}.timezone, written by src/firebase/userProfile.js), so one
@@ -24,16 +28,26 @@
 // ===========================================================================
 
 const { onSchedule } = require("firebase-functions/v2/scheduler");
+const { defineSecret, defineString } = require("firebase-functions/params");
 const { setGlobalOptions } = require("firebase-functions");
 const logger = require("firebase-functions/logger");
 const admin = require("firebase-admin");
+const { connectToBrevo } = require("./brevo");
+const { keepTodayOpen, sendDirectEmails } = require("./directEmails");
 const { remindersToEmail } = require("./emailFilter");
+const { readEmailWay } = require("./emailWay");
 
 admin.initializeApp();
 const db = admin.firestore();
 const FieldValue = admin.firestore.FieldValue;
 
 setGlobalOptions({ maxInstances: 10, region: "asia-south1" });
+
+// Who gets their emails the new way: empty for nobody, one user ID, or "all".
+const EMAIL_DIRECT_FOR = defineString("EMAIL_DIRECT_FOR", { default: "" });
+// What the function shows Brevo to get a pass, a new one in every run.
+const BREVO_CLIENT_ID = defineSecret("BREVO_CLIENT_ID");
+const BREVO_CLIENT_SECRET = defineSecret("BREVO_CLIENT_SECRET");
 
 // Fallback zone for a profile whose `timezone` is missing or unparseable.
 const TIMEZONE = "Asia/Kolkata";
@@ -129,8 +143,9 @@ function buildMessage(displayName, reminders, isoDate) {
   return { subject, text, html };
 }
 
-// The actual work of one hourly run.
-async function sendDigests() {
+// The old way: the actual work of one hourly run, for everybody who is not on the
+// new way.
+async function sendDigests(isDirect) {
   logger.info("Digest run starting", { at: new Date().toISOString() });
 
   const users = await db
@@ -142,6 +157,7 @@ async function sendDigests() {
   let skipped = 0;
 
   for (const userDoc of users.docs) {
+    if (isDirect(userDoc.id)) continue;
     try {
       const profile = userDoc.data();
 
@@ -246,10 +262,55 @@ async function sendDigests() {
   return { users: users.size, sent, skipped };
 }
 
-// Top of every hour; per-user gating on SEND_HOUR happens inside sendDigests.
+// The new way, for the users that `way` names.
+async function sendDirectly(way, startedAt) {
+  if (way.onlyUser && !(await db.doc(`users/${way.onlyUser}`).get()).exists) {
+    logger.error("EMAIL_DIRECT_FOR is not the ID of a user");
+    return;
+  }
+  const { brevo, status } = await connectToBrevo(
+    BREVO_CLIENT_ID.value().trim(),
+    BREVO_CLIENT_SECRET.value().trim(),
+  );
+  if (!brevo) {
+    logger.error("Brevo gave no pass", { status });
+    await keepTodayOpen({ db, isDirect: way.isDirect, log: logger });
+    return;
+  }
+  await sendDirectEmails({
+    db,
+    auth: admin.auth(),
+    brevo,
+    remove: FieldValue.delete(),
+    isDirect: way.isDirect,
+    startedAt,
+    log: logger,
+  });
+}
+
+// Top of every hour; the user's own hour is checked for each user. Never repeated
+// after a failure: the next hour does that.
 exports.dailyDigest = onSchedule(
-  { schedule: "0 * * * *", timeZone: TIMEZONE, region: "asia-south1" },
+  {
+    schedule: "0 * * * *",
+    timeZone: TIMEZONE,
+    region: "asia-south1",
+    timeoutSeconds: 540,
+    retryCount: 0,
+    secrets: [BREVO_CLIENT_ID, BREVO_CLIENT_SECRET],
+  },
   async () => {
-    await sendDigests();
+    const startedAt = Date.now();
+    // Read once, so that nobody can change sides during a run.
+    const way = readEmailWay(EMAIL_DIRECT_FOR.value());
+    if (way.isMistake) {
+      logger.error("EMAIL_DIRECT_FOR must be empty, one user ID or all");
+    }
+    try {
+      await sendDigests(way.isDirect);
+    } finally {
+      // Also when the old way failed.
+      if (way.anybody) await sendDirectly(way, startedAt);
+    }
   },
 );

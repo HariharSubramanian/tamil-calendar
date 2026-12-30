@@ -3,6 +3,7 @@ import {
   button,
   card,
   dayBox,
+  earlyBox,
   editButton,
   emailSwitch,
   expect,
@@ -49,6 +50,7 @@ test.describe("add", () => {
         year: 1965,
         alertMessage: "Amma's birthday!",
         emailMe: true,
+        earlyDays: null,
         occurrences: ["2027-01-15", "2028-01-15", "2029-01-15", "2030-01-15", "2031-01-15"],
       }),
     ]);
@@ -224,6 +226,106 @@ test.describe("edit", () => {
     await page.goto("/reminders/add?edit=gone");
     await expect(page.getByText(/^Reminder not found\./)).toBeVisible();
     await expect(button(page, "Update Reminder")).toHaveCount(0);
+  });
+});
+
+// Today is Monday 11 January 2027.
+test.describe("an early email", () => {
+  const PLAN = "Gives you time to plan a gift or a visit.";
+  const TOO_LATE =
+    "It’s too late for an early email this time. You will still get one on the day.";
+  const says = (page, words) =>
+    expect(page.getByText(words, { exact: true })).toBeVisible();
+
+  test("starts at Off, and says when it comes", async ({ page, person }) => {
+    await openForm(page);
+    await expect(earlyBox(page)).toHaveValue("");
+    await expect(earlyBox(page).locator("option")).toHaveText([
+      "Off",
+      "1 day before",
+      "3 days before",
+      "1 week before",
+      "2 weeks before",
+      "1 month before",
+    ]);
+    await says(page, PLAN);
+    await expect(earlyBox(page)).toHaveAccessibleDescription(PLAN);
+
+    await earlyBox(page).selectOption("1 week before");
+    await expect(page.getByText(PLAN)).toHaveCount(0);
+    await expect(page.getByText(/early email/)).toHaveCount(0); // no date yet
+    await field(page, "Name / Label").fill("Amma");
+    await dayBox(page).fill("20");
+    await says(page, "Next early email: Wednesday, 13 January.");
+    await dayBox(page).fill("18");
+    await says(page, "Next early email: Monday, 11 January.");
+    await dayBox(page).fill("17");
+    await says(page, TOO_LATE);
+    await dayBox(page).fill("31");
+    await monthBox(page).selectOption("April");
+    await expect(page.getByText(/early email/)).toHaveCount(0);
+    await dayBox(page).fill("5");
+    await monthBox(page).selectOption("January");
+    await says(page, "Next early email: Wednesday, 29 December.");
+    await earlyBox(page).selectOption("1 day before");
+    await says(page, "Next early email: Tuesday, 4 January 2028.");
+    await earlyBox(page).selectOption("1 month before");
+    await says(page, "Next early email: Monday, 6 December.");
+    await expectToFit(page);
+    await save(page);
+    await expect(card(page, "Amma")).toBeVisible();
+    expect((await person.saved())[0]).toMatchObject({ emailMe: true, earlyDays: 30 });
+  });
+
+  test("of a star follows the chosen date, and only the first of both", async ({ page, person }) => {
+    expect(person.uid).toBeTruthy();
+    await openForm(page);
+    await button(page, "Tamil (Star) Birthday").click();
+    // On 16 January and 12 February.
+    await field(page, "Tamil Month").selectOption("Thai");
+    await field(page, "Star / Nakshatram").selectOption("Ashwini");
+    await earlyBox(page).selectOption("1 day before");
+    const [first, second] = ["Friday, 15 January", "Thursday, 11 February"];
+    await says(page, `Next early email: ${second}.`);
+    await button(page, "First date").click();
+    await says(page, `Next early email: ${first}.`);
+    await button(page, "Both dates").click();
+    await says(page, `Next early email: ${first}.`);
+    await earlyBox(page).selectOption("1 week before");
+    await says(page, TOO_LATE);
+    await button(page, "Second date").click();
+    await says(page, "Next early email: Friday, 5 February.");
+  });
+
+  test("keeps its choice while email is off, also after saving", async ({ page, person }) => {
+    await person.has(birthday("Amma", 20, 1, { earlyDays: 7 }));
+    await openEdit(page, "Amma");
+    await expect(earlyBox(page)).toHaveValue("7");
+    await emailSwitch(page).click();
+    await expect(earlyBox(page)).toHaveCount(0);
+    await emailSwitch(page).click();
+    await expect(earlyBox(page)).toHaveValue("7");
+    await emailSwitch(page).click();
+    await update(page);
+    await expect(card(page, "Amma")).toContainText("Email off");
+    expect((await person.saved())[0]).toMatchObject({ emailMe: false, earlyDays: 7 });
+    await openEdit(page, "Amma");
+    await emailSwitch(page).click();
+    await expect(earlyBox(page)).toHaveValue("7");
+    await earlyBox(page).selectOption("Off");
+    await update(page);
+    await expect(card(page, "Amma")).toBeVisible();
+    expect((await person.saved())[0]).toMatchObject({ emailMe: true, earlyDays: null });
+  });
+
+  test("is Off for a reminder saved before, which stays as it is", async ({ page, person }) => {
+    await person.has(birthday("Amma", 20, 1), birthday("Odd", 20, 1, { earlyDays: 5 }));
+    for (const label of ["Amma", "Odd"]) {
+      await openEdit(page, label);
+      await expect(earlyBox(page)).toHaveValue("");
+    }
+    const all = await person.saved();
+    expect(all.find((r) => r.label === "Amma")).not.toHaveProperty("earlyDays");
   });
 });
 
