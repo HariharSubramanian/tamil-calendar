@@ -9,6 +9,9 @@
 //          earlyDays: null | 1 | 3 | 7 | 14 | 30, for an early email too (missing = null)
 //          wish: null | { by: 'whatsapp' | 'sms', phone: '+919876543210' | null, text }
 //                (missing = null). Always replace it whole.
+//          wishHidden: null | { v: 1, iv, data }, the same wish, locked (missing = null).
+//                A save that changes the wish must name both fields: an update keeps
+//                the ones it doesn't name. See utils/savedWish.js and wishKey.js.
 //          wishDoneFor: null | '2027-10-09', the date whose wish was marked as sent
 // We store the DEFINITION (not a fixed date) so it recurs every year forever.
 //

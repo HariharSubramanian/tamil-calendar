@@ -10,6 +10,7 @@ import {
   emailSwitch,
   expect,
   field,
+  hidden,
   openList,
   PHONE,
   signIn,
@@ -50,6 +51,11 @@ export const manyWishes = [
   birthday("Appa", 15, 1),
 ];
 
+// `has` can also be a function, because a hidden wish belongs to its user.
+const hiddenWish = async ({ uid }) => [
+  birthday("Amma", 11, 1, await hidden(uid, "r0", LONG_WISH, byNumber)),
+];
+const NOT_OPEN = "Could not open your wish. Please check your connection and try again.";
 const DATABASE = new RegExp(`127.0.0.1:${FIRESTORE_PORT}`);
 const text = (page, words) => expect(page.getByText(words)).toBeVisible();
 
@@ -215,6 +221,47 @@ export const SCREENS = [
     async open(page) {
       await page.goto("/reminders/add?edit=r0");
       await text(page, "0 characters left");
+    },
+  },
+  {
+    name: "form-wish-loading",
+    has: hiddenWish,
+    async open(page, keys) {
+      keys.instead = new Promise(() => {}); // never answered
+      await page.goto("/reminders/add?edit=r0");
+      await text(page, "Loading your wish…");
+    },
+  },
+  {
+    name: "form-wish-not-open",
+    has: hiddenWish,
+    async open(page, keys) {
+      keys.instead = "fail";
+      await page.goto("/reminders/add?edit=r0");
+      await text(page, NOT_OPEN);
+    },
+  },
+  {
+    name: "form-wish-not-saved",
+    has: [],
+    async open(page, keys) {
+      keys.instead = "fail";
+      await openForm(page);
+      await field(page, "Name / Label").fill("Amma");
+      await field(page, "Day (required)").fill("15");
+      await wishSwitch(page).click();
+      await page.getByLabel("Your wish (required)").fill("Hi");
+      await button(page, "Save Reminder").click();
+      await text(page, /^Could not save your wish\./);
+    },
+  },
+  {
+    name: "wish-not-open",
+    has: hiddenWish,
+    async open(page, keys) {
+      keys.instead = "fail";
+      await page.goto("/reminders/wish/r0?for=2027-01-11");
+      await text(page, NOT_OPEN);
     },
   },
   {

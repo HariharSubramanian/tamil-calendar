@@ -35,8 +35,8 @@ falls that day, and with the early reminders the user chose. Built for personal 
 - **Reminders list** — split into "Upcoming this year" and "Next year or
   later", each with an "in N days" countdown; tap a reminder to jump the calendar to that date.
 - **Saved wish** — a wish saved with a reminder is sent every year with a few taps, by
-  WhatsApp or SMS, from the user's own number. The app never sends anything by itself. See
-  [Saved wishes](#saved-wishes).
+  WhatsApp or SMS, from the user's own number. The app never sends anything by itself. The
+  wish and the number can be stored locked. See [Saved wishes](#saved-wishes).
 - **Daily email** — one email at 06:00 in each user's own time zone, with that day's
   reminders. A reminder can also have an early email, from 1 day to 1 month before. Email
   can be switched off for one reminder on its form, or for the whole account in Settings. See [functions/README.md](functions/README.md).
@@ -141,8 +141,8 @@ birthday next month and a star birthday. Their only phone number belongs to nobo
 
 | Command                    | What it tests                                                                              |
 | -------------------------- | ------------------------------------------------------------------------------------------ |
-| `npm test`                 | date and email rules, and where colours are written; quick, needs nothing else             |
-| `npm run test:integration` | saving and loading, `firestore.rules`, the real daily email function, the live build       |
+| `npm test`                 | date and email rules, the lock of hidden wishes, and where colours are written; quick, needs nothing else |
+| `npm run test:integration` | saving and loading, `firestore.rules`, the real functions (daily email, hidden wishes), the live build |
 | `npm run test:screens`     | every screen in Chromium, at phone and computer sizes, offline and online (Playwright)     |
 | `npm run test:all`         | everything above                                                                           |
 
@@ -163,6 +163,10 @@ the live build contains none of it.
 
 The new way of sending emails is tested with a fake Brevo on this computer
 (`tests/support/fakeBrevo.js`). In an emulator, the function refuses to use the real one.
+
+The function `getMyKey` is not in the emulators. The screen tests answer it themselves, with
+a made-up key from the real `functions/wishKeys.js` (`tests/support/wishKeys.js`), and so does
+`npm run try`, on this computer.
 
 To test the "Sign in with Google" button, `tests/screens/fakeGoogle.js` stands in for Google's
 script and window. The page and Firebase's own code are the real ones, so the errors are too.
@@ -268,6 +272,23 @@ switch it on.
   save fails, Firestore's own warning would write the whole reminder in the console, so
   `src/firebase/reminders.js` lets Firestore log errors only. Don't raise that level.
 
+**Hidden wishes.** A wish is saved in one of two fields: `wish`, which is readable, or
+`wishHidden`, which is locked. The setting of the functions decides which one for each user;
+see "Hidden wishes" in [functions/README.md](functions/README.md).
+
+- `src/utils/savedWish.js` says whether a reminder has a wish. The calendar and the Reminders
+  page need no more than that, so they never ask for a key. If both fields hold a wish, the
+  readable one counts: only a page left open since before v1.6.2 can cause that.
+- `src/utils/wishLock.js` locks and opens a wish with AES-GCM. `functions/wishLock.js` is a
+  copy, because the functions can't use files outside their folder. A test compares them.
+- `src/firebase/wishKey.js` asks the function `getMyKey` for the user's key and keeps it in
+  memory only. A kept key only opens wishes; every save of a wish asks again.
+- **Every save that changes a wish writes both fields**, and a save that doesn't change it
+  names neither. An update keeps the fields it doesn't name, so a forgotten one would bring an
+  old wish back.
+- A wish is never saved readable because the key is missing. The save fails, with a message.
+- A wish is tied to its user and its reminder: copied to another place, it doesn't open.
+
 ### Tamil dates
 
 `tamilDateOf` and `starOfDay` in `src/utils/starDate.js` give the Tamil date and star of a
@@ -322,8 +343,9 @@ Stores the **definition**, not a fixed date, so it recurs yearly forever.
 | `occasion`                | `dob`      | `"birthday"` or `"anniversary"`                                                                                                           |
 | `tamilMonth`, `tamilStar` | `tamil`    | names in English letters, e.g. `"Aani"`; resolved via `@ishubhamx/panchangam-js`                                                          |
 | `starRepeat`              | `tamil`    | `"first"`, `"second"` or `"both"`: which date counts when the star comes twice in the month. Missing means `"second"`                     |
-| `wish`                    | all        | `null`, or `{ by, phone, text }`: `by` is `"whatsapp"` or `"sms"`, `phone` is like `"+919876543210"` or `null`. Always replaced whole. Missing means off |
-| `wishDoneFor`             | all        | `null`, or the date whose wish was marked as sent, e.g. `"2027-10-09"`. Switching the wish off sets both to `null`                        |
+| `wish`                    | all        | `null`, or `{ by, phone, text }`: `by` is `"whatsapp"` or `"sms"`, `phone` is like `"+919876543210"` or `null`. Always replaced whole. Missing means off, if `wishHidden` is empty too |
+| `wishHidden`              | all        | `null`, or the same wish locked: `{ v: 1, iv, data }`. Missing means `null`. See [Saved wishes](#saved-wishes)                            |
+| `wishDoneFor`             | all        | `null`, or the date whose wish was marked as sent, e.g. `"2027-10-09"`. Stays readable. Switching the wish off sets all three to `null`   |
 | `createdAt`, `updatedAt`  | all        | server timestamps                                                                                                                         |
 
 Stored `occurrences` are checked each time the calendar or the reminders list
@@ -378,7 +400,7 @@ There is **no `active` field** anywhere in the model.
 | What                          | How                                                                                                                                                                      |
 | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **Hosting**                   | GitHub Actions (`.github/workflows/deploy.yml`) on every push to `main`: `npm ci` → `npm run build` → `action-hosting-deploy` to the live channel. Deploys Hosting only. |
-| **Cloud Functions**           | Deployed **by hand**: `firebase deploy --only functions` (or `npm run deploy` in `functions/`). Not run by CI.                                                           |
+| **Cloud Functions**           | Deployed **by hand**: each by its name, as in [functions/README.md](functions/README.md). Not run by CI.                                                           |
 | **Firestore rules / indexes** | Deployed manually with `firebase deploy` when changed. `firestore.indexes.json` is intentionally empty.                                                                  |
 
 Every pull request runs all the tests and a build (`.github/workflows/checks.yml`).

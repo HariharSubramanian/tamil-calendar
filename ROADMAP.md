@@ -2,7 +2,7 @@
 
 நினைவூட்டல்கள் — a Tamil calendar and reminders PWA.
 
-Last updated: 29 December 2026
+Last updated: 30 December 2026
 
 ---
 
@@ -29,6 +29,7 @@ Last updated: 29 December 2026
 | v1.5.7  | **New home page.** Before signing in: today on a calendar sheet with its Tamil date and star, what the app does in English and Tamil, and clearer messages when signing in fails. |
 | v1.6.0  | **Saved wish.** Save a wish with a reminder once, and send it every year by WhatsApp or SMS with a few taps, from your own number. |
 | v1.6.1  | **Better and early emails.** A new look, an early email for each reminder, and safer sending: the function sends straight to Brevo, without the Trigger Email extension. |
+| v1.6.2  | **Hidden wishes** (not released yet). Saved wishes and phone numbers are locked, so that looking in the database doesn't show them. |
 
 v1.4.0 was released 5 September 2026 and verified end to end on 6 September: the scheduled run fired unattended, wrote to the `mail` collection, and the email arrived.
 
@@ -36,8 +37,8 @@ v1.4.0 was released 5 September 2026 and verified end to end on 6 September: the
 
 ## What comes next
 
-1. **v1.6.1** — emails (this version). Everybody must be on the new way of sending by the end of February 2027
-2. **v1.6.2** — hide phone numbers and wishes from the database view
+1. **v1.6.2** — hide phone numbers and wishes from the database view (this version)
+2. **The privacy page** — say that wishes and numbers are locked, once everyone is on. Its own small pull request
 3. **v1.7.0** — hide names and notes
 4. **v1.7.1** — tidy-up
 5. **v2.0** — Android and iPhone apps
@@ -149,7 +150,9 @@ The email has a new look, each reminder can have an early email, and the functio
 
 ## v1.6.2 — hide phone numbers and wishes
 
-Hide phone numbers and wishes from the database view. Details still to be decided.
+Saved wishes and their numbers are locked with a key of each user, which the function `getMyKey` makes from one master key. The daily job `hideSavedWishes` hides the wishes saved before. How it works, the release steps and the way back are in `functions/README.md`, under "Hidden wishes".
+
+Once everyone is on, the privacy page has to say so. That is not part of this version.
 
 ---
 

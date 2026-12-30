@@ -19,6 +19,8 @@ import {
   updateReminder,
 } from "../firebase/reminders";
 import { getUserProfile } from "../firebase/userProfile";
+import { lockForSaving } from "../firebase/wishKey";
+import { useOpenedWish } from "../hooks/useOpenedWish";
 import { buildOccurrences } from "../utils/buildOccurrences";
 import { MONTHS_EN } from "../utils/fullDate";
 import {
@@ -43,6 +45,7 @@ import { COLORS } from "../theme/colors";
 import { formBox, formNote } from "../theme/formStyles";
 import { readEarlyDays } from "../utils/earlyEmail";
 import { readPhone, showPhone } from "../utils/phoneNumber";
+import { hasWish, isSameWish, wishToOpen } from "../utils/savedWish";
 import { forgetDraft } from "../utils/wishDraft";
 import { wholeLetters } from "../utils/wishLinks";
 
@@ -67,6 +70,13 @@ function readWish({ by, phone: typedPhone, text: typedText }) {
     ? { problems }
     : { wish: { by, phone, text } };
 }
+
+// A saved wish as it stands in the boxes of the form.
+const asTyped = ({ by, phone, text }) => ({
+  by,
+  phone: phone ? showPhone(phone) : "",
+  text,
+});
 
 // What is wrong with the date, or "" if nothing is. `year` is optional.
 function dateProblem({ day, month, year, occasion }) {
@@ -118,10 +128,22 @@ function ReminderForm({ editId, calendarDate }) {
   const [earlyDays, setEarlyDays] = useState(null);
   const [allEmailOff, setAllEmailOff] = useState(false);
   const [wishOn, setWishOn] = useState(false);
-  // As it was typed. Kept while the switch is off, until the form is saved.
-  const [wish, setWish] = useState({ by: "whatsapp", phone: "", text: "" });
+  // The reminder as it was saved, for its wish: the boxes start with that one.
+  const [saved, setSaved] = useState(null);
+  const hadWish = Boolean(saved && hasWish(saved));
+  const opened = useOpenedWish(user?.uid, editId, saved && wishToOpen(saved));
+  const savedWish = saved?.wish || opened.wish;
+  const isWishOpen = !hadWish || Boolean(savedWish);
+  // As it was typed, or null before that. Kept while the switch is off, until the form
+  // is saved.
+  const [typedWish, setTypedWish] = useState(null);
+  const wish =
+    typedWish ??
+    (savedWish ? asTyped(savedWish) : { by: "whatsapp", phone: "", text: "" });
+  // Whether a save with a changed wish was tried. If its answer got lost, the database may
+  // have that wish, so from then on every save says which wish it is.
+  const triedWish = useRef(false);
   const [wishProblems, setWishProblems] = useState({});
-  const [hadWish, setHadWish] = useState(false);
   const phoneBox = useRef(null);
   const wishBox = useRef(null);
   const [saving, setSaving] = useState(false);
@@ -190,12 +212,8 @@ function ReminderForm({ editId, calendarDate }) {
         );
         setEmailMe(r.emailMe !== false); // missing means on
         setEarlyDays(readEarlyDays(r.earlyDays));
-        if (r.wish) {
-          const { by, phone, text } = r.wish;
-          setWishOn(true);
-          setWish({ by, phone: phone ? showPhone(phone) : "", text });
-          setHadWish(true);
-        }
+        setSaved(r);
+        setWishOn(hasWish(r));
         if (r.type === "dob") {
           setOccasion(r.occasion || "birthday");
           setDay(r.day != null ? String(r.day) : "");
@@ -259,16 +277,26 @@ function ReminderForm({ editId, calendarDate }) {
     payload.emailMe = emailMe;
     payload.earlyDays = earlyDays;
 
-    if (wishOn) {
+    // A wish that the user did not change is not in the save at all. So it needs no key,
+    // and a form that was open for long can't put an older wish back. One that is not
+    // open can't have been changed.
+    let newWish = null;
+    if (wishOn && isWishOpen) {
       const { wish: toSave, problems } = readWish(wish);
       if (problems) {
         setWishProblems(problems);
         (problems.phone ? phoneBox : wishBox).current.focus();
         return;
       }
-      payload.wish = toSave;
-    } else {
-      payload.wish = null; // this deletes the number and the text
+      const isChanged = !savedWish || !isSameWish(toSave, savedWish);
+      if (isChanged || triedWish.current) newWish = toSave;
+    } else if (wishOn && triedWish.current) {
+      // Switched off, not saved, and on again, without ever being open.
+      payload.wish = null;
+      payload.wishHidden = saved.wishHidden;
+    } else if (!wishOn && (hadWish || !editId || triedWish.current)) {
+      payload.wish = null; // these delete the number and the text
+      payload.wishHidden = null;
       if (hadWish) payload.wishDoneFor = null;
     }
 
@@ -280,11 +308,26 @@ function ReminderForm({ editId, calendarDate }) {
       // so an unexpected error shows a message instead of being lost.
       payload.occurrences = buildOccurrences(payload);
 
-      if (editId) await updateReminder(user.uid, editId, payload);
-      else {
-        newRef.current ??= newReminderRef(user.uid);
-        await addReminder(newRef.current, payload);
+      // Chosen before the wish is locked, because the wish is tied to its reminder.
+      if (!editId) newRef.current ??= newReminderRef(user.uid);
+      if (newWish) {
+        const id = editId ?? newRef.current.id;
+        try {
+          Object.assign(payload, await lockForSaving(user.uid, id, newWish));
+        } catch (e) {
+          // Never saved readable instead.
+          console.error(e);
+          setError(
+            "Could not save your wish. Please check your connection and try again.",
+          );
+          setSaving(false);
+          return;
+        }
       }
+
+      if ("wish" in payload) triedWish.current = true;
+      if (editId) await updateReminder(user.uid, editId, payload);
+      else await addReminder(newRef.current, payload);
       if (editId && !wishOn) forgetDraft(editId);
       if (calendarDate) returnToCalendar(dateAfterSaving(payload));
       else navigate("/reminders/list");
@@ -530,7 +573,7 @@ function ReminderForm({ editId, calendarDate }) {
             onSwitch={setWishOn}
             wish={wish}
             onChange={(changes) => {
-              setWish({ ...wish, ...changes });
+              setTypedWish({ ...wish, ...changes });
               // "SMS" and "WhatsApp" ask for different numbers.
               setWishProblems({
                 phone: "text" in changes ? wishProblems.phone : undefined,
@@ -540,6 +583,11 @@ function ReminderForm({ editId, calendarDate }) {
             problems={wishProblems}
             phoneBox={phoneBox}
             wishBox={wishBox}
+            notOpen={
+              isWishOpen
+                ? null
+                : { failed: opened.failed, onTryAgain: opened.tryAgain }
+            }
           />
 
           {error && (

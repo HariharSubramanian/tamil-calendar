@@ -8,6 +8,7 @@
 // ===========================================================================
 
 import { daysUntil, nextReminderDate } from "./reminderDates.js";
+import { hasWish } from "./savedWish.js";
 
 const DAYS_BEFORE = 1;
 const DAYS_AFTER = 3;
@@ -15,7 +16,7 @@ const DAYS_AFTER = 3;
 // The date whose wish can be sent now, or null: { date, days, sent }. `days` is 1
 // for tomorrow, 0 for today and -2 for 2 days ago.
 export function wishDue(reminder, today) {
-  if (!reminder.wish) return null; // missing means off
+  if (!hasWish(reminder)) return null;
   const from = new Date(
     today.getFullYear(),
     today.getMonth(),

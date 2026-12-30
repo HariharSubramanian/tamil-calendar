@@ -19,8 +19,8 @@ for (const mode of ["light", "dark"]) {
     test.use({ colorScheme: mode });
 
     for (const { name, has, open } of SCREENS) {
-      const check = async (page) => {
-        await open(page);
+      const check = async (page, keys) => {
+        await open(page, keys);
         await expect(page.locator("body")).toHaveCSS("background-color", PAGE[mode]);
         for (const size of SIZES) {
           await page.setViewportSize(size);
@@ -28,9 +28,9 @@ for (const mode of ["light", "dark"]) {
         }
       };
       if (has) {
-        test(`${name} is easy to read and tap`, async ({ page, person }) => {
-          await person.has(...has);
-          await check(page);
+        test(`${name} is easy to read and tap`, async ({ page, person, keys }) => {
+          await person.has(...(typeof has === "function" ? await has(person) : has));
+          await check(page, keys);
         });
       } else {
         test(`${name} is easy to read and tap`, async ({ page }) => check(page));
