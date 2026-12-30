@@ -50,8 +50,15 @@ early emails, which the old way never sends.
    npx --yes @getbrevo/cli@2.6.2 app create --name "Ninaivootal emails" --distribution private --m2m --scopes "transactional.email:read,transactional.email:write"
    ```
 
-   The second one shows a client ID and a client secret. Save each with its own command,
-   and paste the value when it asks. Never put them anywhere else.
+   The second one shows a client ID, but Brevo hides the client secret. To show it, use
+   the app's own ID in place of `<id>`:
+
+   ```bash
+   npx --yes @getbrevo/cli@2.6.2 app credentials --app-id <id> --reveal-secret
+   ```
+
+   Save the client ID and the client secret, each with its own command, and paste the
+   value when it asks. Never put them anywhere else.
 
    ```bash
    npx firebase-tools@16.0.1 functions:secrets:set BREVO_CLIENT_ID --project tamil-calendar-b4044
